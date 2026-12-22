@@ -39,87 +39,66 @@ export const OrnamentPreviewIcon: React.FC<{ type: OrnamentType; hex: string; si
           <stop offset="100%" stopColor="#92400e" />
         </linearGradient>
       </defs>
-      {type === 'star' && (
-        <g>
-          {/* Plush Hand-Stitched 5SS Star Buddy wearing mini Santa Hat */}
-          <circle cx="32" cy="7.5" r="2.8" fill="none" stroke={`url(#gold-${uid})`} strokeWidth="2" />
-          <path
-            d="M32,12 C35,12 37.5,21.5 40,23 C42.5,24.5 52,25.5 53,29 C54,32.5 46,38 44.5,41 C43,44 45.5,52.5 42,54 C38.5,55.5 34.5,48.5 32,48.5 C29.5,48.5 25.5,55.5 22,54 C18.5,52.5 21,44 19.5,41 C18,38 10,32.5 11,29 C12,25.5 21.5,24.5 24,23 C26.5,21.5 29,12 32,12 Z"
-            fill={`url(#shine-${uid})`}
-            stroke="#fff7ed"
-            strokeWidth="1.6"
-            strokeDasharray="3.2 2.2"
-          />
-          {/* Cute blushing storybook face */}
-          <circle cx="26.5" cy="33" r="2.1" fill="#1e1b4b" />
-          <circle cx="37.5" cy="33" r="2.1" fill="#1e1b4b" />
-          <ellipse cx="22.5" cy="36" rx="2.8" ry="1.7" fill="#fda4af" opacity="0.85" />
-          <ellipse cx="41.5" cy="36" rx="2.8" ry="1.7" fill="#fda4af" opacity="0.85" />
-          <path d="M29,36 Q32,39 35,36" fill="none" stroke="#1e1b4b" strokeWidth="1.6" strokeLinecap="round" />
-          {/* Tiny tilted Santa Hat on right star point */}
-          <path d="M35,19 C38,11 45,9 51,14 L46,22 Z" fill="#dc2626" />
-          <ellipse cx="41" cy="21" rx="7" ry="2.6" transform="rotate(24 41 21)" fill="#fffdf7" />
-          <circle cx="51.5" cy="14.5" r="2.6" fill="#fffdf7" />
-        </g>
-      )}
       {type === 'bauble' && (
         <g>
-          {/* Hand-Painted Ceramic Bauble wearing cozy Knitted Beanie */}
-          <circle cx="32" cy="7.5" r="2.8" fill="none" stroke={`url(#gold-${uid})`} strokeWidth="2" />
-          <circle cx="32" cy="39" r="18.5" fill={`url(#shine-${uid})`} stroke="#fef3c7" strokeWidth="1.5" />
-          {/* Folk ceramic scallop band */}
-          <path d="M15,44 Q23,49 32,44 Q41,49 49,44" fill="none" stroke="#fffbeb" strokeOpacity="0.85" strokeWidth="1.8" />
-          {/* Smiling storybook face */}
-          <circle cx="26" cy="37" r="2" fill="#1e1b4b" />
-          <circle cx="38" cy="37" r="2" fill="#1e1b4b" />
-          <ellipse cx="21.5" cy="40" rx="2.8" ry="1.7" fill="#fda4af" opacity="0.82" />
-          <ellipse cx="42.5" cy="40" rx="2.8" ry="1.7" fill="#fda4af" opacity="0.82" />
-          <path d="M29,40.5 Q32,43.2 35,40.5" fill="none" stroke="#1e1b4b" strokeWidth="1.6" strokeLinecap="round" />
-          {/* Knitted crimson winter beanie with fluffy cream cuff & pom-pom */}
-          <path d="M18,26 C20,14 44,14 46,26 Z" fill="#dc2626" />
-          <rect x="16" y="23" width="32" height="6.5" rx="3.2" fill="#fffaf0" stroke="#e2d9c8" strokeWidth="1" />
-          <circle cx="32" cy="13.5" r="4" fill="#fffaf0" />
-        </g>
-      )}
-      {type === 'bell' && (
-        <g>
-          {/* Carved Folk-Wood Bell + Iced Gingerbread Man charm */}
-          <circle cx="27" cy="8.5" r="2.8" fill="none" stroke={`url(#gold-${uid})`} strokeWidth="2" />
-          <path
-            d="M12,46 C16,42 18,35 19,25 C20,18 34,18 35,25 C36,35 38,42 42,46 Z"
-            fill={`url(#shine-${uid})`}
-            stroke="#fff7ed"
-            strokeWidth="1.6"
-          />
-          <ellipse cx="27" cy="46.5" rx="15" ry="3.4" fill="#fffaf0" />
-          <circle cx="27" cy="50.5" r="3.6" fill="#d49c62" stroke="#78350f" strokeWidth="1" />
-          {/* Crimson felt bow */}
-          <ellipse cx="22.5" cy="17" rx="5" ry="2.8" transform="rotate(-18 22.5 17)" fill="#dc2626" />
-          <ellipse cx="31.5" cy="17" rx="5" ry="2.8" transform="rotate(18 31.5 17)" fill="#dc2626" />
-          <circle cx="27" cy="17" r="2.3" fill="#fda4af" />
-          {/* Tiny Gingerbread Man cookie charm */}
-          <circle cx="48" cy="34" r="5" fill="#c27835" stroke="#fffdf7" strokeWidth="0.9" />
-          <rect x="43.5" y="39" width="9" height="10" rx="3.5" fill="#c27835" stroke="#fffdf7" strokeWidth="0.9" />
-          <circle cx="46.3" cy="33.5" r="0.9" fill="#ffffff" />
-          <circle cx="49.7" cy="33.5" r="0.9" fill="#ffffff" />
-          <circle cx="48" cy="42.5" r="1.1" fill="#dc2626" />
-          <circle cx="48" cy="46" r="1.1" fill="#16a34a" />
+          {/* Mini Vintage Cream Letter with Crimson Wax Seal & Holly */}
+          <rect x="8" y="16" width="48" height="34" rx="5" fill="#fffdf6" stroke="#d49c54" strokeWidth="1.8" />
+          <path d="M9,18 L32,35 L55,18" fill="none" stroke="#c8944a" strokeWidth="1.6" />
+          <path d="M9,48 L24,33 M55,48 L40,33" fill="none" stroke="#e2c697" strokeWidth="1.2" />
+          {/* Crimson Wax Seal */}
+          <circle cx="32" cy="35" r="6.8" fill={hex} stroke="#fde68a" strokeWidth="1.2" />
+          <circle cx="32" cy="35" r="3" fill="#fef08a" />
+          {/* Holly sprig at top-left */}
+          <ellipse cx="14" cy="17" rx="6" ry="3" transform="rotate(-24 14 17)" fill="#15803d" />
+          <ellipse cx="22" cy="15" rx="5.5" ry="2.6" transform="rotate(18 22 15)" fill="#166534" />
+          <circle cx="18" cy="17" r="2.6" fill="#dc2626" />
         </g>
       )}
       {type === 'gift' && (
         <g>
-          {/* Knitted Wool Christmas Stocking with Candy Cane peeking out */}
-          <path d="M27,19 L27,11 C27,7 34,7 34,12" fill="none" stroke="#fffdf7" strokeWidth="4" strokeLinecap="round" />
-          <path d="M27,19 L27,11 C27,7 34,7 34,12" fill="none" stroke="#dc2626" strokeWidth="4" strokeDasharray="3 3" strokeLinecap="round" />
-          <path
-            d="M23,21 L43,21 L43,39 C43,49 36,54 27,54 L19,54 C12,54 10,48 13,43 C15.5,39 21,39 23,37 Z"
-            fill={`url(#shine-${uid})`}
-            stroke="#fff7ed"
-            strokeWidth="1.6"
+          {/* Mini Gift-Ribbon Letter with Peppermint Candy Cane */}
+          <rect x="8" y="18" width="48" height="33" rx="5" fill={`url(#shine-${uid})`} stroke="#fef3c7" strokeWidth="1.6" />
+          {/* Gold gift cross-ribbons */}
+          <rect x="29" y="18" width="6" height="33" fill={`url(#gold-${uid})`} />
+          <rect x="8" y="32" width="48" height="5.5" fill={`url(#gold-${uid})`} />
+          {/* Striped Candy Cane tucked diagonally */}
+          <path d="M40,46 L48,14 C49,9 55,10 55,15" fill="none" stroke="#ffffff" strokeWidth="4.2" strokeLinecap="round" />
+          <path d="M40,46 L48,14 C49,9 55,10 55,15" fill="none" stroke="#dc2626" strokeWidth="4.2" strokeDasharray="3.5 3.5" strokeLinecap="round" />
+          {/* Crimson bow at ribbon cross */}
+          <ellipse cx="27" cy="34.5" rx="5.5" ry="3.2" transform="rotate(-15 27 34.5)" fill="#dc2626" />
+          <ellipse cx="37" cy="34.5" rx="5.5" ry="3.2" transform="rotate(15 37 34.5)" fill="#dc2626" />
+          <circle cx="32" cy="34.5" r="2.6" fill="#fef08a" />
+        </g>
+      )}
+      {type === 'bell' && (
+        <g>
+          {/* Rustic Kraft Nordic Letter with Golden Jingle Bell & Gingerbread */}
+          <rect x="8" y="18" width="48" height="33" rx="5" fill="#d9ab73" stroke="#fff7ed" strokeWidth="1.6" strokeDasharray="4 2.5" />
+          <path d="M9,20 L32,36 L55,20" fill="none" stroke="#8b5a2b" strokeWidth="1.5" />
+          {/* Tiny Golden Jingle Bell at top-center */}
+          <circle cx="32" cy="18" r="6" fill={`url(#gold-${uid})`} stroke="#92400e" strokeWidth="1" />
+          <circle cx="32" cy="24" r="2" fill="#fef08a" />
+          {/* Tiny Gingerbread Man clipped at lower-right */}
+          <circle cx="46" cy="37" r="4.4" fill="#a85d22" stroke="#fffdf7" strokeWidth="0.9" />
+          <rect x="42" y="41.5" width="8" height="9" rx="3" fill="#a85d22" stroke="#fffdf7" strokeWidth="0.9" />
+          <circle cx="46" cy="45" r="1.1" fill="#dc2626" />
+          <circle cx="46" cy="48" r="1.1" fill="#16a34a" />
+        </g>
+      )}
+      {type === 'star' && (
+        <g>
+          {/* Cosmic 5SS Starlight Letter with Mini Santa Hat & Gold 5SS Star Seal */}
+          <rect x="8" y="18" width="48" height="33" rx="5" fill="#0b285c" stroke="#bae6fd" strokeWidth="1.6" />
+          <path d="M9,20 L32,36 L55,20" fill="none" stroke="#7dd3fc" strokeWidth="1.4" />
+          {/* Gold 5SS Star Seal */}
+          <polygon
+            points="32,27 34.5,33 41,33.5 36,37.5 37.5,44 32,40.5 26.5,44 28,37.5 23,33.5 29.5,33"
+            fill={`url(#gold-${uid})`}
           />
-          <circle cx="17" cy="48" r="5" fill="#fffaf0" opacity="0.85" />
-          <rect x="20" y="17" width="26" height="8" rx="4" fill="#fffaf0" stroke="#e2d9c8" strokeWidth="1.1" />
-          <circle cx="41" cy="21" r="2.2" fill="#dc2626" />
+          {/* Mini Plush Santa Hat perched on upper-left corner */}
+          <path d="M7,21 C10,10 19,8 26,14 L20,22 Z" fill="#dc2626" />
+          <ellipse cx="14" cy="21" rx="8" ry="2.8" transform="rotate(-12 14 21)" fill="#ffffff" />
+          <circle cx="26.5" cy="14.5" r="2.8" fill="#ffffff" />
         </g>
       )}
     </svg>

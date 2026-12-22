@@ -134,10 +134,10 @@ export const COLOR_THEME_LIST: ColorThemeMeta[] = [
 ];
 
 export const ORNAMENT_TYPES: { id: OrnamentType; label: string; desc: string }[] = [
-  { id: 'bauble', label: 'Châu Gốm Mũ Len', desc: 'Quả châu gốm vẽ tay má hồng đội mũ len ấm áp' },
-  { id: 'gift', label: 'Tất Len Quà Noel', desc: 'Tất len đan tay phương Tây cắm kẹo gậy & nơ nỉ' },
-  { id: 'bell', label: 'Chuông Gỗ & Bánh Gừng', desc: 'Chuông gỗ dân gian treo kèm bánh gừng nướng kem đường' },
-  { id: 'star', label: 'Sao Bông 5SS', desc: 'Bé sao vải nỉ khâu tay má hồng đội mũ Noel' },
+  { id: 'bauble', label: 'Thư Sáp Đỏ & Tầm Gửi', desc: 'Phong bì giấy kem cổ điển đóng dấu sáp đỏ & lá tầm gửi' },
+  { id: 'gift', label: 'Thư Kẹo Gậy & Nơ Quà', desc: 'Thư gói ruy-băng vàng cài kẹo gậy sọc đỏ–trắng Noel' },
+  { id: 'bell', label: 'Thư Chuông & Bánh Gừng', desc: 'Thư giấy Kraft Bắc Âu gắn chuông vàng & bé bánh gừng' },
+  { id: 'star', label: 'Thư Sao 5SS & Mũ Noel', desc: 'Thư bầu trời sao 5SS UET đội mũ Ông Già Noel mini' },
 ];
 
 export const CLUB_COMMON_MESSAGE =
