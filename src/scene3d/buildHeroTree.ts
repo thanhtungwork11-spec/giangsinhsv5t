@@ -59,36 +59,6 @@ function createVolumetricBoughGeometry(): THREE.BufferGeometry {
 }
 
 /**
- * Creates a sculpted, thin, organically-scalloped 3D crescent snow mantle that hugs the
- * upper-front curve of drooping pine boughs — opaque (zero alpha-overdraw lag!) with natural
- * wavy ridges so snow ledges read clearly & harmoniously against dark emerald fir needles!
- */
-function createBranchSnowMantleGeometry(): THREE.BufferGeometry {
-  // Slim curved pillow shell: wide along X (branch width), gently arched down along +Z (branch drape)
-  const geom = new THREE.SphereGeometry(0.26, 12, 8);
-  const pos = geom.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const nxFrac = x / 0.26;
-    const nzFrac = z / 0.26;
-
-    // Wide organic crescent snow shelf hugging across the pine frond width, thin vertically (NOT a round ball!)
-    const scallop = 1 + Math.sin(nxFrac * 4.5 + nzFrac * 2.2) * 0.14;
-    const nx = x * 1.48 * scallop;
-    const nz = z * 1.05 - Math.abs(nxFrac) * 0.08;
-    // Thin crust (0.055 high) curving smoothly downward along the outer lip (+Z) so it's clearly visible from front!
-    const archY = -Math.max(0, nz + 0.06) * 0.42 - nxFrac * nxFrac * 0.055;
-    const ny = (y > 0 ? y * 0.28 : y * 0.12) + archY;
-    pos.setXYZ(i, nx, ny, nz);
-  }
-  geom.translate(0, 0.06, 0.18);
-  geom.computeVertexNormals();
-  return geom;
-}
-
-/**
  * Builds the centerpiece AAA Nordic Fir Christmas Tree:
  * - Sculpted inner evergreen occlusion core + bark trunk + velvet tree skirt
  * - ~2,400 Instanced 3D pine bough fronds across 19 natural whorled tiers
@@ -167,28 +137,90 @@ export function buildAAAHeroChristmasTree(
   coreMesh.updateMatrix();
   group.add(coreMesh);
 
-  // ==================== 2. INSTANCED 3D VOLUMETRIC PINE BOUGHS ====================
+  // ==================== 2. INSTANCED 3D VOLUMETRIC PINE BOUGHS WITH REALISTIC NEEDLE-HUGGING SNOW SHADER ====================
   const { map: pineMap, bumpMap: pineBump } = createPineFrondTextures();
   const boughGeom = createVolumetricBoughGeometry();
   const boughMat = new THREE.MeshStandardMaterial({
     map: pineMap,
     bumpMap: pineBump,
-    bumpScale: 0.035,
+    bumpScale: 0.036,
     alphaTest: 0.36,
     side: THREE.DoubleSide,
     roughness: 0.68,
     metalness: 0.04,
   });
 
+  // AAA World-Space Needle Snow Accumulation Shader: coats ONLY upward-facing outer pine needles
+  // with feathery, organic Alpine snow frost (ZERO clumps, ZERO extra draw calls, ZERO lag!)
+  boughMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vSnowWorldPos;
+        varying vec3 vSnowWorldNormal;
+        varying vec2 vSnowUv;`
+      )
+      .replace(
+        '#include <beginnormal_vertex>',
+        `#include <beginnormal_vertex>
+        vec3 sNorm = objectNormal;
+        #ifdef USE_INSTANCING
+          sNorm = mat3(instanceMatrix) * sNorm;
+        #endif
+        vSnowWorldNormal = normalize(mat3(modelMatrix) * sNorm);`
+      )
+      .replace(
+        '#include <project_vertex>',
+        `#include <project_vertex>
+        vec4 sWPos = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          sWPos = instanceMatrix * sWPos;
+        #endif
+        vSnowWorldPos = (modelMatrix * sWPos).xyz;
+        vSnowUv = uv;`
+      );
+
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vSnowWorldPos;
+        varying vec3 vSnowWorldNormal;
+        varying vec2 vSnowUv;`
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        vec3 sW = normalize(vSnowWorldNormal);
+        if (!gl_FrontFacing) sW = -sW;
+        float sUp = smoothstep(0.05, 0.72, sW.y);
+        // Pine frond texture runs y = 0 at inner stem base -> y = 1 at outer feathery tip
+        float sTip = smoothstep(0.32, 0.94, vSnowUv.y);
+        // Organic non-clumpy snow drift variation across the tree crown & tiers
+        float sDrift = 0.5 + 0.5 * sin(vSnowWorldPos.x * 2.1 + vSnowWorldPos.z * 1.9 + vSnowWorldPos.y * 1.35)
+                     * cos(vSnowWorldPos.z * 2.7 - vSnowWorldPos.x * 1.55);
+        float sHeight = mix(0.62, 1.12, smoothstep(-2.85, 3.7, vSnowWorldPos.y));
+        float sAmount = clamp((sUp * 0.78 + sTip * 0.36) * sTip * (0.55 + 0.52 * sDrift) * sHeight, 0.0, 0.84);
+        // Harmonious moonlit Alpine snow tint matching snowbanks & chalet roofs (linear color space!)
+        vec3 sAlpineSnow = vec3(0.72, 0.82, 0.95);
+        diffuseColor.rgb = mix(diffuseColor.rgb, sAlpineSnow, sAmount);`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, 0.86, sAmount * 0.55);`
+      );
+  };
+  boughMat.customProgramCacheKey = () => 'nordic-pine-snow-v1';
+
   const tierCount = isMobile ? 18 : 19;
-  // Pre-compute all branch transforms, sculpted snow blankets & real physical branch tip anchors!
+  // Pre-compute all branch transforms & real physical branch tip anchors!
   const boughTransforms: Array<{ mat: THREE.Matrix4; col: THREE.Color }> = [];
-  const snowCushionTransforms: THREE.Matrix4[] = [];
   const fillerTransforms: Array<{ mat: THREE.Matrix4; col: THREE.Color }> = [];
   const branchAnchors: BranchAnchor[] = [];
 
   const dummy = new THREE.Object3D();
-  const snowDummy = new THREE.Object3D();
   const fillerDummy = new THREE.Object3D();
   // Balanced tint multipliers (multiplied against pineMap's deep emerald needles -> rich Nordic fir green!)
   const colorInner = new THREE.Color(0x3b7a57);
@@ -242,33 +274,14 @@ export function buildAAAHeroChristmasTree(
         dummy.updateMatrix();
 
         const c = colorInner.clone().lerp(colorOuter, dFrac);
-        // Clean frosted white-silver outer tips so painted snow powder on pine fronds shines naturally!
-        if (dFrac > 0.85 && rand() > 0.22) {
-          c.lerp(new THREE.Color(0xf8fbff), 0.46);
+        // Slight cool frost variation on outer boughs (natural needle snow handled seamlessly by boughMat shader!)
+        if (dFrac > 0.85 && rand() > 0.45) {
+          c.lerp(colorFrost, 0.22);
         }
         boughTransforms.push({ mat: dummy.matrix.clone(), col: c });
 
-        // Drape realistic curved crescent snow mantles along the outer upper tier ledges!
-        const snowChance = depthLayer === 2 ? (t > 0.25 ? 0.62 : 0.48) : depthLayer === 1 ? 0.16 : 0;
-        if (snowChance > 0 && rand() < snowChance && t < 0.96) {
-          const sr = r + boughScale * 0.26;
-          const sy = by + 0.035;
-          snowDummy.position.set(Math.cos(ang) * sr, sy, Math.sin(ang) * sr);
-          snowDummy.rotation.set(0, 0, 0);
-          // Match the natural 28° downward slope of the snow-laden pine bough so snow shelves show clearly!
-          snowDummy.lookAt(
-            Math.cos(ang) * (sr + 1.3),
-            sy - (0.38 + dFrac * 0.18),
-            Math.sin(ang) * (sr + 1.3)
-          );
-          const sc = boughScale * (0.72 + rand() * 0.34);
-          snowDummy.scale.set(sc * 1.08, sc * 0.82, sc * 0.96);
-          snowDummy.updateMatrix();
-          snowCushionTransforms.push(snowDummy.matrix.clone());
-        }
-
         // Record exact OUTERMOST spruce branch tip coordinates matching the softer draped cone
-        // so every hanging wish ornament stays 100% clear of the pine needles & snow blankets!
+        // so every hanging wish letter stays 100% clear of the snowy pine needles!
         if (depthLayer === 2 && t >= 0.08 && t <= 0.86) {
           const anchorR = r + boughScale * 0.82;
           const anchorY = by - boughScale * 0.34;
@@ -314,31 +327,6 @@ export function buildAAAHeroChristmasTree(
   boughInstanced.instanceMatrix.needsUpdate = true;
   if (boughInstanced.instanceColor) boughInstanced.instanceColor.needsUpdate = true;
   group.add(boughInstanced);
-
-  // ==================== 3. INSTANCED OPAQUE CRESCENT SNOW MANTLES ON PINE BOUGHS (ZERO OVERDRAW LAG!) ====================
-  const snowMantleGeom = createBranchSnowMantleGeometry();
-  const branchSnowMat = new THREE.MeshPhysicalMaterial({
-    color: 0xd9e8fc,
-    emissive: 0x102344,
-    emissiveIntensity: 0.14,
-    roughness: 0.8,
-    metalness: 0.01,
-    sheen: 0.55,
-    sheenColor: new THREE.Color(0xe0f2fe),
-    sheenRoughness: 0.55,
-    bumpMap: snowBumpTex,
-    bumpScale: 0.03,
-  });
-  const snowCushionInstanced = new THREE.InstancedMesh(
-    snowMantleGeom,
-    branchSnowMat,
-    snowCushionTransforms.length
-  );
-  snowCushionInstanced.castShadow = false;
-  snowCushionInstanced.receiveShadow = true;
-  snowCushionTransforms.forEach((mat, idx) => snowCushionInstanced.setMatrixAt(idx, mat));
-  snowCushionInstanced.instanceMatrix.needsUpdate = true;
-  group.add(snowCushionInstanced);
 
   // ==================== 4. INSTANCED MINIATURE DECORATIVE HOLIDAY LETTERS (1 DRAW CALL, ZERO BAUBLES!) ====================
   const miniEnvCanvas = document.createElement('canvas');

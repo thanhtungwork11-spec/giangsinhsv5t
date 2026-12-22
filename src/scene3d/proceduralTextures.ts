@@ -144,11 +144,11 @@ export function createPineFrondTextures(): { map: THREE.CanvasTexture; bumpMap: 
         const nx = bx + Math.cos(nAng) * nL;
         const ny = by + Math.sin(nAng) * nL;
 
-        const isFrosted = t > 0.72 && Math.random() > 0.45;
+        const isFrosted = t > 0.62 && Math.random() > 0.36;
         const grad = ctx.createLinearGradient(bx, by, nx, ny);
         grad.addColorStop(0, '#0a291c');
         grad.addColorStop(0.55, '#134e35');
-        grad.addColorStop(1, isFrosted ? '#cfe8ec' : '#1f6f4a');
+        grad.addColorStop(1, isFrosted ? '#dcebf7' : '#1f6f4a');
 
         ctx.strokeStyle = grad;
         ctx.lineWidth = 2.5;
@@ -182,30 +182,6 @@ export function createPineFrondTextures(): { map: THREE.CanvasTexture; bumpMap: 
   drawBranchlet(128, 200, -Math.PI / 2 + 0.52, 130, 44, 30);
   drawBranchlet(128, 135, -Math.PI / 2 - 0.46, 95, 34, 24);
   drawBranchlet(128, 135, -Math.PI / 2 + 0.46, 95, 34, 24);
-
-  // Soft realistic snow powder clinging naturally to the outer branchlet tips (zero extra draw calls!)
-  const snowTufts = [
-    [128, 46, 36, 20],
-    [94, 76, 30, 17],
-    [162, 76, 30, 17],
-    [66, 118, 26, 15],
-    [190, 118, 26, 15],
-    [128, 92, 32, 15],
-  ];
-  snowTufts.forEach(([sx, sy, rx, ry]) => {
-    const sg = ctx.createRadialGradient(sx, sy, 2, sx, sy, rx);
-    sg.addColorStop(0, 'rgba(244, 249, 255, 0.92)');
-    sg.addColorStop(0.58, 'rgba(220, 238, 255, 0.58)');
-    sg.addColorStop(1, 'rgba(220, 238, 255, 0)');
-    ctx.save();
-    ctx.translate(sx, sy);
-    ctx.scale(1, ry / rx);
-    ctx.fillStyle = sg;
-    ctx.beginPath();
-    ctx.arc(0, 0, rx, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  });
 
   const map = new THREE.CanvasTexture(colCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
