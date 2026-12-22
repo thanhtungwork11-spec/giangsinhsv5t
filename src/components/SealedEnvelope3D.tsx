@@ -35,18 +35,23 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
   const sheenRef = useRef<HTMLDivElement | null>(null);
   const openedRef = useRef(false);
 
-  // Physics rotation state (degrees) — starts naturally angled in 3D!
+  // Physics rotation state (degrees) — starts artistically tilted & smoothly levitates across multiple 3D angles!
   const rotState = useRef({
-    rx: 11,
-    ry: -19,
-    rz: -3.2,
-    targetRx: 11,
-    targetRy: -19,
-    targetRz: -3.2,
+    rx: 13,
+    ry: -22,
+    rz: -3.6,
+    targetRx: 13,
+    targetRy: -22,
+    targetRz: -3.6,
+    restRx: 13,
+    restRy: -22,
+    restRz: -3.6,
+    floatY: 0,
     velX: 0,
     velY: 0,
     dragging: false,
     hasUserDragged: false,
+    lastInteractTime: 0,
     pointerId: -1,
     startX: 0,
     startY: 0,
@@ -56,7 +61,7 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
     lockedForOpen: false,
   });
 
-  // Continuous 60fps spring & inertia animation loop for silky 3D rotation
+  // Continuous 60fps levitation + multi-angle 3D showcase sway & inertial drag loop
   useEffect(() => {
     const reducedMotion =
       typeof window !== 'undefined' &&
@@ -74,32 +79,54 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
         if (Math.abs(st.velY) > 0.02 || Math.abs(st.velX) > 0.02) {
           st.targetRy += st.velY;
           st.targetRx = Math.max(-55, Math.min(55, st.targetRx + st.velX));
+          st.restRy = st.targetRy;
+          st.restRx = st.targetRx;
           st.velY *= 0.92;
           st.velX *= 0.92;
-        } else if (!st.hasUserDragged && !reducedMotion) {
-          st.targetRx = 11 + Math.sin(elapsed * 0.85) * 3.0;
-          st.targetRy = -19 + Math.sin(elapsed * 0.58) * 6.5;
-          st.targetRz = -3.2 + Math.cos(elapsed * 0.72) * 1.1;
+        } else if (!reducedMotion) {
+          if (!st.hasUserDragged) {
+            // Artistic tilted levitation sweeping gracefully across left, front & right 3D angles!
+            st.targetRy = Math.sin(elapsed * 0.52 - 0.85) * 28;
+            st.targetRx = 12.5 + Math.sin(elapsed * 0.78 + 0.4) * 6.0;
+            st.targetRz = -2.2 + Math.cos(elapsed * 0.58) * 3.2;
+          } else if (now - st.lastInteractTime > 2200) {
+            // After user releases manual spin, gently breathe & sway around their chosen viewing angle!
+            const idleSec = (now - st.lastInteractTime - 2200) * 0.001;
+            const ramp = Math.min(1, idleSec / 1.4);
+            st.targetRy = st.restRy + Math.sin(idleSec * 0.62) * 11 * ramp;
+            st.targetRx = Math.max(-55, Math.min(55, st.restRx + Math.sin(idleSec * 0.82) * 3.8 * ramp));
+            st.targetRz = Math.cos(idleSec * 0.55) * 2.0 * ramp;
+          }
         }
       }
 
-      const lerpFactor = st.lockedForOpen ? 0.16 : st.dragging ? 0.34 : 0.12;
+      const targetFloatY =
+        st.lockedForOpen || reducedMotion
+          ? 0
+          : st.dragging
+          ? -4
+          : Math.sin(elapsed * 1.25) * 10;
+
+      const lerpFactor = st.lockedForOpen ? 0.16 : st.dragging ? 0.34 : 0.085;
       st.rx += (st.targetRx - st.rx) * lerpFactor;
       st.ry += (st.targetRy - st.ry) * lerpFactor;
       st.rz += (st.targetRz - st.rz) * lerpFactor;
+      st.floatY += (targetFloatY - st.floatY) * 0.1;
 
       if (rigRef.current) {
-        rigRef.current.style.transform = `rotateX(${st.rx.toFixed(2)}deg) rotateY(${st.ry.toFixed(
+        rigRef.current.style.transform = `translate3d(0, ${st.floatY.toFixed(
+          2
+        )}px, 0) rotateX(${st.rx.toFixed(2)}deg) rotateY(${st.ry.toFixed(
           2
         )}deg) rotateZ(${st.rz.toFixed(2)}deg)`;
       }
 
       if (sheenRef.current) {
-        const spotX = 50 + Math.sin((st.ry * Math.PI) / 180) * 48;
-        const spotY = 38 - Math.sin((st.rx * Math.PI) / 180) * 42;
-        sheenRef.current.style.background = `radial-gradient(360px circle at ${spotX.toFixed(
+        const spotX = 50 + Math.sin((st.ry * Math.PI) / 180) * 52;
+        const spotY = 38 - Math.sin((st.rx * Math.PI) / 180) * 44;
+        sheenRef.current.style.background = `radial-gradient(380px circle at ${spotX.toFixed(
           1
-        )}% ${spotY.toFixed(1)}%, rgba(224, 242, 254, 0.34), rgba(186, 230, 253, 0) 64%)`;
+        )}% ${spotY.toFixed(1)}%, rgba(224, 242, 254, 0.38), rgba(186, 230, 253, 0) 64%)`;
       }
     };
 
@@ -181,6 +208,9 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
     const rotDeltaX = -dy * 0.45;
     st.targetRy += rotDeltaY;
     st.targetRx = Math.max(-55, Math.min(55, st.targetRx + rotDeltaX));
+    st.restRy = st.targetRy;
+    st.restRx = st.targetRx;
+    st.lastInteractTime = performance.now();
     st.velY = rotDeltaY * 0.72;
     st.velX = rotDeltaX * 0.72;
   };
@@ -189,6 +219,9 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
     const st = rotState.current;
     if (!st.dragging || e.pointerId !== st.pointerId) return;
     st.dragging = false;
+    st.lastInteractTime = performance.now();
+    st.restRy = st.targetRy;
+    st.restRx = st.targetRx;
     setIsDragging(false);
 
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
@@ -235,11 +268,7 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
       </div>
 
       {/* 360° INTERACTIVE 3D WHITE & BLUE UET × 5SS CHRISTMAS ENVELOPE STAGE */}
-      <div
-        className={`envelope-3d-scene relative w-[min(88vw,460px)] aspect-[1.48/1] ${
-          phase === 'sealed' && !isDragging ? 'animate-envelope-float' : ''
-        }`}
-      >
+      <div className="envelope-3d-scene relative w-[min(88vw,460px)] aspect-[1.48/1]">
         {/* Cool Arctic Starlight & UET Cobalt Halo behind the floating 3D envelope */}
         <div
           className="pointer-events-none absolute -inset-10 rounded-full blur-3xl transition-opacity duration-500"

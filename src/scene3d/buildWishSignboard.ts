@@ -11,38 +11,34 @@ export interface WishSignboardController {
 }
 
 /**
- * Generates high-resolution sRGB albedo, subtle warm emissive glow map, and scalar bump map
- * for the rustic Nordic Christmas wooden signboard reading "Để lại lời nhắn ở đây:".
- * Follows threejs-textures color-space rules: SRGBColorSpace for color/emissive, NoColorSpace for bump.
+ * Draws the warm handcrafted cedar plaque with authentic Vietnamese Christmas calligraphy
+ * ("Dancing Script" + "Playfair Display") reading "Để lại lời nhắn ở đây:".
+ * Automatically re-paints once Google Fonts finish loading so Vietnamese diacritics stay crisp!
  */
-function createSignboardTextures(): {
-  albedoMap: THREE.CanvasTexture;
-  emissiveMap: THREE.CanvasTexture;
-  bumpMap: THREE.CanvasTexture;
-} {
-  const W = 1024;
-  const H = 640;
-
-  // ==================== 1. ALBEDO (WARM CEDAR PLANKS + CARVED CHRISTMAS SIGN) ====================
-  const colorCanvas = document.createElement('canvas');
-  colorCanvas.width = W;
-  colorCanvas.height = H;
+function paintSignboardCanvases(
+  colorCanvas: HTMLCanvasElement,
+  emCanvas: HTMLCanvasElement,
+  bumpCanvas: HTMLCanvasElement
+): void {
+  const W = colorCanvas.width;
+  const H = colorCanvas.height;
   const ctx = colorCanvas.getContext('2d')!;
+  const ectx = emCanvas.getContext('2d')!;
+  const bctx = bumpCanvas.getContext('2d')!;
 
-  // Base rich roasted-cedar wood gradient
+  // ==================== 1. WARM HAND-RUBBED CEDAR PLANKS ALBEDO ====================
   const woodGrad = ctx.createLinearGradient(0, 0, 0, H);
-  woodGrad.addColorStop(0, '#6b3a1e');
-  woodGrad.addColorStop(0.5, '#592e16');
-  woodGrad.addColorStop(1, '#3f1e0e');
+  woodGrad.addColorStop(0, '#6a391e');
+  woodGrad.addColorStop(0.5, '#552b14');
+  woodGrad.addColorStop(1, '#3b1c0c');
   ctx.fillStyle = woodGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // Horizontal handcrafted timber planks (4 planks with subtle tonal variety & bevel seams)
-  const plankCount = 4;
+  const plankCount = 3;
   const plankH = H / plankCount;
-  const plankTones = ['#6d3b1f', '#5e3118', '#68361b', '#522913'];
+  const plankTones = ['#6b3a1f', '#592e17', '#4e2712'];
 
-  let seed = 4219;
+  let seed = 8841;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
@@ -53,80 +49,57 @@ function createSignboardTextures(): {
     ctx.fillStyle = plankTones[p];
     ctx.fillRect(0, py, W, plankH);
 
-    // Organic flowing woodgrain fibers across each plank
-    for (let g = 0; g < 68; g++) {
+    for (let g = 0; g < 55; g++) {
       const gy = py + rand() * plankH;
-      const amp = 2 + rand() * 5.5;
-      const freq = 0.004 + rand() * 0.007;
+      const amp = 2 + rand() * 5;
+      const freq = 0.004 + rand() * 0.006;
       const phase = rand() * Math.PI * 2;
       ctx.beginPath();
       ctx.moveTo(0, gy);
-      for (let x = 0; x <= W; x += 24) {
+      for (let x = 0; x <= W; x += 28) {
         ctx.lineTo(x, gy + Math.sin(x * freq + phase) * amp);
       }
       ctx.strokeStyle =
         rand() > 0.45
-          ? `rgba(34, 15, 6, ${(0.12 + rand() * 0.16).toFixed(2)})`
-          : `rgba(156, 98, 52, ${(0.08 + rand() * 0.12).toFixed(2)})`;
-      ctx.lineWidth = 1 + rand() * 2.4;
+          ? `rgba(28, 12, 4, ${(0.12 + rand() * 0.15).toFixed(2)})`
+          : `rgba(164, 102, 54, ${(0.08 + rand() * 0.12).toFixed(2)})`;
+      ctx.lineWidth = 1 + rand() * 2.2;
       ctx.stroke();
     }
 
-    // Subtle dark recessed plank seam groove + warm upper highlight bevel
     if (p > 0) {
-      ctx.fillStyle = 'rgba(20, 8, 3, 0.72)';
+      ctx.fillStyle = 'rgba(18, 7, 2, 0.72)';
       ctx.fillRect(0, py - 3, W, 6);
-      ctx.fillStyle = 'rgba(218, 156, 94, 0.18)';
+      ctx.fillStyle = 'rgba(224, 166, 102, 0.2)';
       ctx.fillRect(0, py + 3, W, 2);
     }
   }
 
-  // Warm soft vignette around outer edges for cozy hearth depth
-  const vig = ctx.createRadialGradient(W * 0.5, H * 0.48, H * 0.22, W * 0.5, H * 0.5, W * 0.68);
-  vig.addColorStop(0, 'rgba(255, 220, 150, 0.08)');
-  vig.addColorStop(0.7, 'rgba(36, 14, 4, 0.18)');
-  vig.addColorStop(1, 'rgba(18, 7, 2, 0.52)');
+  // Cozy warm hearth vignette
+  const vig = ctx.createRadialGradient(W * 0.5, H * 0.48, H * 0.2, W * 0.5, H * 0.5, W * 0.65);
+  vig.addColorStop(0, 'rgba(255, 224, 160, 0.09)');
+  vig.addColorStop(0.72, 'rgba(30, 11, 3, 0.2)');
+  vig.addColorStop(1, 'rgba(14, 5, 1, 0.55)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, W, H);
 
-  // Hand-painted golden-champagne decorative Christmas inner border
-  const pad = 38;
-  ctx.strokeStyle = 'rgba(246, 206, 126, 0.72)';
+  // Delicate double golden filigree border
+  const pad = 34;
+  ctx.strokeStyle = 'rgba(248, 212, 134, 0.78)';
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 22);
+  ctx.roundRect(pad, pad, W - pad * 2, H - pad * 2, 28);
   ctx.stroke();
 
   ctx.strokeStyle = 'rgba(254, 243, 199, 0.34)';
   ctx.lineWidth = 1.8;
-  ctx.setLineDash([12, 8]);
+  ctx.setLineDash([10, 8]);
   ctx.beginPath();
-  ctx.roundRect(pad + 14, pad + 14, W - (pad + 14) * 2, H - (pad + 14) * 2, 14);
+  ctx.roundRect(pad + 14, pad + 14, W - (pad + 14) * 2, H - (pad + 14) * 2, 20);
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Rustic wrought-iron corner bolt heads
-  const bolts = [
-    [66, 66],
-    [W - 66, 66],
-    [66, H - 66],
-    [W - 66, H - 66],
-  ];
-  bolts.forEach(([bx, by]) => {
-    ctx.beginPath();
-    ctx.arc(bx, by, 10, 0, Math.PI * 2);
-    ctx.fillStyle = '#1f2937';
-    ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#94a3b8';
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(bx - 3, by - 3, 3, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
-    ctx.fill();
-  });
-
-  // Helper to draw twinkling 4-point Christmas star flourishes
+  // Corner 4-point twinkling star accents
   const drawStar4 = (cx: number, cy: number, r: number, color: string) => {
     ctx.save();
     ctx.fillStyle = color;
@@ -140,113 +113,118 @@ function createSignboardTextures(): {
     ctx.fill();
     ctx.restore();
   };
+  drawStar4(86, 86, 13, '#fde68a');
+  drawStar4(W - 86, 86, 13, '#fde68a');
+  drawStar4(86, H - 86, 11, '#bae6fd');
+  drawStar4(W - 86, H - 86, 11, '#fde68a');
 
-  drawStar4(142, 152, 14, '#fde68a');
-  drawStar4(W - 142, 152, 14, '#fde68a');
-  drawStar4(108, H - 140, 10, '#bae6fd');
-  drawStar4(W - 108, H - 140, 10, '#fde68a');
-
-  // Top festive ribbon subtitle (clear of hanging eaves fairy bulbs!)
+  // ==================== VIETNAMESE CHRISTMAS CALLIGRAPHY ("Để lại lời nhắn ở đây:") ====================
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '700 28px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillStyle = '#fcd34d';
-  ctx.shadowColor = 'rgba(18, 6, 2, 0.85)';
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 3;
-  ctx.fillText('★  5SS UET • GIÁNG SINH 2026  ★', W / 2, 152);
 
-  // Soft ornamental divider line
-  const divGrad = ctx.createLinearGradient(190, 0, W - 190, 0);
-  divGrad.addColorStop(0, 'rgba(253, 224, 71, 0)');
-  divGrad.addColorStop(0.5, 'rgba(253, 224, 71, 0.78)');
-  divGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
-  ctx.fillStyle = divGrad;
-  ctx.fillRect(190, 190, W - 380, 3);
-
-  // MAIN CARVED CHRISTMAS CALLIGRAPHY: "Để lại lời nhắn ở đây:"
-  ctx.shadowColor = 'rgba(16, 5, 1, 0.92)';
-  ctx.shadowBlur = 14;
+  // Soft dark walnut shadow for hand-carved relief
+  ctx.shadowColor = 'rgba(14, 4, 1, 0.94)';
+  ctx.shadowBlur = 16;
   ctx.shadowOffsetY = 5;
-  ctx.fillStyle = '#fffbeb';
-  ctx.font = '700 84px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillText('Để lại lời nhắn', W / 2, 286);
 
-  // Second line in luminous festive champagne-gold
+  // Main flowing calligraphic Vietnamese line 1
+  ctx.fillStyle = '#fffdf4';
+  ctx.font = '700 116px "Dancing Script", "Playfair Display", Georgia, serif';
+  ctx.fillText('Để lại lời nhắn', W / 2, 204);
+
+  // Flowing calligraphic Vietnamese line 2 in luminous warm gold
   ctx.fillStyle = '#fde68a';
-  ctx.font = 'italic 700 94px Georgia, "Cormorant Garamond", serif';
-  ctx.fillText('ở đây:', W / 2, 392);
+  ctx.font = '700 124px "Dancing Script", "Playfair Display", Georgia, serif';
+  ctx.fillText('ở đây:', W / 2, 342);
 
-  // Cozy hand-painted Christmas note pill at bottom
+  // Clean subtle flourish footer ("✦ 5SS UET • Chạm để viết thư ✦")
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetY = 2;
+  const lineGrad = ctx.createLinearGradient(210, 0, W - 210, 0);
+  lineGrad.addColorStop(0, 'rgba(253, 224, 71, 0)');
+  lineGrad.addColorStop(0.5, 'rgba(253, 224, 71, 0.72)');
+  lineGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+  ctx.fillStyle = lineGrad;
+  ctx.fillRect(210, 424, W - 420, 2.5);
+
+  ctx.fillStyle = '#fef3c7';
+  ctx.font = 'italic 600 34px "Playfair Display", "Cormorant Garamond", Georgia, serif';
+  ctx.fillText('✦  Chạm bảng để treo điều ước  ✦', W / 2, 478);
+
+  // Light frost dusting along the top timber rim
   ctx.shadowBlur = 0;
   ctx.shadowOffsetY = 0;
-  ctx.fillStyle = 'rgba(153, 27, 27, 0.9)';
-  ctx.beginPath();
-  ctx.roundRect(W / 2 - 265, 470, 530, 74, 37);
-  ctx.fill();
-  ctx.lineWidth = 2.8;
-  ctx.strokeStyle = 'rgba(253, 224, 71, 0.88)';
-  ctx.stroke();
-
-  ctx.fillStyle = '#fffdf7';
-  ctx.font = '700 32px "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillText('✦  Chạm để treo điều ước  ✦', W / 2, 508);
-
-  // Light snowy frost dusting along the very top timber edge
-  const frostGrad = ctx.createLinearGradient(0, 0, 0, 56);
-  frostGrad.addColorStop(0, 'rgba(241, 248, 255, 0.55)');
-  frostGrad.addColorStop(0.55, 'rgba(224, 242, 254, 0.16)');
+  const frostGrad = ctx.createLinearGradient(0, 0, 0, 48);
+  frostGrad.addColorStop(0, 'rgba(241, 248, 255, 0.5)');
   frostGrad.addColorStop(1, 'rgba(224, 242, 254, 0)');
   ctx.fillStyle = frostGrad;
-  ctx.fillRect(0, 0, W, 56);
+  ctx.fillRect(0, 0, W, 48);
 
-  // ==================== 2. EMISSIVE MAP (GENTLE WARM CANDLELIT LETTERING GLOW) ====================
-  const emCanvas = document.createElement('canvas');
-  emCanvas.width = W;
-  emCanvas.height = H;
-  const ectx = emCanvas.getContext('2d')!;
+  // ==================== 2. EMISSIVE MAP (GENTLE WARM CANDLELIT GLOW) ====================
   ectx.fillStyle = '#000000';
   ectx.fillRect(0, 0, W, H);
-
   ectx.textAlign = 'center';
   ectx.textBaseline = 'middle';
-  ectx.fillStyle = '#f59e0b';
-  ectx.font = '700 28px "Be Vietnam Pro", system-ui, sans-serif';
-  ectx.fillText('★  5SS UET • GIÁNG SINH 2026  ★', W / 2, 152);
 
   ectx.fillStyle = '#fff5d6';
-  ectx.font = '700 84px "Be Vietnam Pro", system-ui, sans-serif';
-  ectx.fillText('Để lại lời nhắn', W / 2, 286);
+  ectx.font = '700 116px "Dancing Script", "Playfair Display", Georgia, serif';
+  ectx.fillText('Để lại lời nhắn', W / 2, 204);
 
   ectx.fillStyle = '#fde047';
-  ectx.font = 'italic 700 94px Georgia, "Cormorant Garamond", serif';
-  ectx.fillText('ở đây:', W / 2, 392);
+  ectx.font = '700 124px "Dancing Script", "Playfair Display", Georgia, serif';
+  ectx.fillText('ở đây:', W / 2, 342);
 
-  ectx.fillStyle = '#fef3c7';
-  ectx.font = '700 32px "Be Vietnam Pro", system-ui, sans-serif';
-  ectx.fillText('✦  Chạm để treo điều ước  ✦', W / 2, 508);
+  ectx.fillStyle = '#fcd34d';
+  ectx.font = 'italic 600 34px "Playfair Display", "Cormorant Garamond", Georgia, serif';
+  ectx.fillText('✦  Chạm bảng để treo điều ước  ✦', W / 2, 478);
 
-  // ==================== 3. SCALAR BUMP MAP (WOODGRAIN + PLANK GROOVES, NoColorSpace) ====================
-  const bumpCanvas = document.createElement('canvas');
-  bumpCanvas.width = 512;
-  bumpCanvas.height = 320;
-  const bctx = bumpCanvas.getContext('2d')!;
+  // ==================== 3. SCALAR BUMP MAP (WOODGRAIN + PLANK SEAMS, NoColorSpace) ====================
+  const bW = bumpCanvas.width;
+  const bH = bumpCanvas.height;
   bctx.fillStyle = '#808080';
-  bctx.fillRect(0, 0, 512, 320);
+  bctx.fillRect(0, 0, bW, bH);
 
-  for (let i = 0; i < 160; i++) {
-    const y = rand() * 320;
-    bctx.strokeStyle = rand() > 0.5 ? '#a4a4a4' : '#585858';
+  for (let i = 0; i < 140; i++) {
+    const y = rand() * bH;
+    bctx.strokeStyle = rand() > 0.5 ? '#a2a2a2' : '#585858';
     bctx.lineWidth = 1 + rand() * 2;
     bctx.beginPath();
     bctx.moveTo(0, y);
-    bctx.bezierCurveTo(170, y + (rand() - 0.5) * 10, 340, y + (rand() - 0.5) * 10, 512, y);
+    bctx.bezierCurveTo(bW * 0.33, y + (rand() - 0.5) * 9, bW * 0.66, y + (rand() - 0.5) * 9, bW, y);
     bctx.stroke();
   }
   for (let p = 1; p < plankCount; p++) {
-    bctx.fillStyle = '#181818';
-    bctx.fillRect(0, (p * 320) / plankCount - 2, 512, 4);
+    bctx.fillStyle = '#1a1a1a';
+    bctx.fillRect(0, (p * bH) / plankCount - 2, bW, 4);
   }
+}
+
+/**
+ * Builds a sleek, compact, ultra-charming Single-Post Nordic Christmas Hanging Signpost
+ * nestled harmoniously beside the Hero Christmas Tree & Chiikawa:
+ * - Slender single carved cedar timber post planted in a petite snow mound with a snowy finial cap
+ * - Curved wrought-iron scroll bracket holding a gently swaying wooden hanging plaque ("Để lại lời nhắn ở đây:")
+ * - Petite snow-dusted arched trim cap with delicate icicles, warm fairy-light bulbs & crimson felt bow + holly
+ * - Small warm glowing brass lantern hanging from the scroll tip
+ * - Clickable raycast target opening the "Treo Điều Ước" Christmas Letter modal!
+ */
+export function buildWishSignboard(
+  glowSpriteTex: THREE.Texture,
+  snowDetailTex: THREE.Texture
+): WishSignboardController {
+  const group = new THREE.Group();
+
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = 1024;
+  colorCanvas.height = 580;
+  const emCanvas = document.createElement('canvas');
+  emCanvas.width = 1024;
+  emCanvas.height = 580;
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = 512;
+  bumpCanvas.height = 290;
+
+  paintSignboardCanvases(colorCanvas, emCanvas, bumpCanvas);
 
   const albedoMap = new THREE.CanvasTexture(colorCanvas);
   albedoMap.colorSpace = THREE.SRGBColorSpace;
@@ -259,44 +237,38 @@ function createSignboardTextures(): {
   emissiveMap.needsUpdate = true;
 
   const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-  // Scalar bump data remains NoColorSpace!
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.RepeatWrapping;
   bumpMap.needsUpdate = true;
 
-  return { albedoMap, emissiveMap, bumpMap };
-}
+  // Ensure crisp Dancing Script + Playfair Display Vietnamese calligraphy re-paints once Google Font loads!
+  let disposed = false;
+  if (typeof document !== 'undefined' && document.fonts) {
+    Promise.all([
+      document.fonts.load('700 116px "Dancing Script"').catch(() => null),
+      document.fonts.load('italic 600 34px "Playfair Display"').catch(() => null),
+      document.fonts.ready,
+    ]).then(() => {
+      if (disposed) return;
+      paintSignboardCanvases(colorCanvas, emCanvas, bumpCanvas);
+      albedoMap.needsUpdate = true;
+      emissiveMap.needsUpdate = true;
+    });
+  }
 
-/**
- * Builds a handcrafted AAA Nordic Wooden Christmas Signboard placed harmoniously
- * next to the Hero Christmas Tree & Chiikawa, complete with:
- * - Twin cedar timber posts planted in a sculpted snow mound
- * - Rustic beveled signboard reading "Để lại lời nhắn ở đây:" with gentle midnight glow
- * - Pitched snow-laden wooden roof eaves with glistening crystal icicles
- * - Lush 3D evergreen pine & crimson holly corner swag + red velvet bow + golden baubles
- * - Warm fairy-light string along the eaves & a softly swaying hanging brass lantern
- * - Clickable invisible raycast target that opens the Wish Letter Composer!
- */
-export function buildWishSignboard(
-  glowSpriteTex: THREE.Texture,
-  snowDetailTex: THREE.Texture
-): WishSignboardController {
-  const group = new THREE.Group();
-  const { albedoMap, emissiveMap, bumpMap } = createSignboardTextures();
-
-  // ==================== SHARED PBR MATERIALS ====================
+  // ==================== SHARED HANDCRAFTED PBR MATERIALS ====================
   const cedarPostMat = new THREE.MeshStandardMaterial({
     color: 0x5c3119,
     roughness: 0.84,
     metalness: 0.04,
     bumpMap,
-    bumpScale: 0.025,
+    bumpScale: 0.024,
   });
 
   const darkTimberMat = new THREE.MeshStandardMaterial({
     color: 0x381b0c,
     roughness: 0.86,
-    metalness: 0.05,
+    metalness: 0.04,
     bumpMap,
     bumpScale: 0.02,
   });
@@ -305,62 +277,55 @@ export function buildWishSignboard(
     map: albedoMap,
     emissive: new THREE.Color(0xfff0c8),
     emissiveMap,
-    emissiveIntensity: 0.62,
+    emissiveIntensity: 0.68,
     roughness: 0.72,
-    metalness: 0.04,
+    metalness: 0.03,
     bumpMap,
-    bumpScale: 0.014,
+    bumpScale: 0.012,
   });
 
   const snowMat = new THREE.MeshPhysicalMaterial({
     color: 0xeef6ff,
-    roughness: 0.76,
+    roughness: 0.78,
     metalness: 0.02,
     sheen: 0.45,
     sheenColor: new THREE.Color(0xe0f2fe),
     sheenRoughness: 0.55,
     bumpMap: snowDetailTex,
-    bumpScale: 0.028,
+    bumpScale: 0.026,
   });
 
   const pineMat = new THREE.MeshStandardMaterial({
     color: 0x15803d,
-    roughness: 0.76,
-    metalness: 0.04,
+    roughness: 0.78,
+    metalness: 0.02,
   });
 
-  const darkPineMat = new THREE.MeshStandardMaterial({
-    color: 0x14532d,
-    roughness: 0.8,
-    metalness: 0.04,
-  });
-
-  const crimsonVelvetMat = new THREE.MeshPhysicalMaterial({
+  const crimsonFeltMat = new THREE.MeshPhysicalMaterial({
     color: 0xdc2626,
-    roughness: 0.52,
-    metalness: 0.06,
+    roughness: 0.68,
+    metalness: 0.02,
     sheen: 1.0,
     sheenColor: new THREE.Color(0xfecdd3),
-    sheenRoughness: 0.35,
+    sheenRoughness: 0.45,
   });
 
   const goldMat = new THREE.MeshPhysicalMaterial({
     color: 0xfbbf24,
-    roughness: 0.22,
-    metalness: 0.88,
-    clearcoat: 0.7,
+    roughness: 0.28,
+    metalness: 0.84,
   });
 
   const wroughtIronMat = new THREE.MeshStandardMaterial({
     color: 0x1e293b,
-    roughness: 0.38,
-    metalness: 0.8,
+    roughness: 0.42,
+    metalness: 0.76,
   });
 
   const icicleMat = new THREE.MeshPhysicalMaterial({
     color: 0xe0f2fe,
-    roughness: 0.08,
-    metalness: 0.14,
+    roughness: 0.1,
+    metalness: 0.12,
     transparent: true,
     opacity: 0.84,
     clearcoat: 1.0,
@@ -370,277 +335,186 @@ export function buildWishSignboard(
     color: 0xfef08a,
     emissive: new THREE.Color(1.55, 0.96, 0.34),
     emissiveIntensity: 1.35,
-    roughness: 0.18,
+    roughness: 0.2,
   });
 
   const fairyBulbMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(2.15, 1.52, 0.62),
+    color: new THREE.Color(2.1, 1.5, 0.62),
   });
 
-  // ==================== 1. SCULPTED SNOW BASE DRIFT ====================
-  const snowMoundL = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), snowMat);
-  snowMoundL.scale.set(1.25, 0.34, 1.05);
-  snowMoundL.position.set(-0.66, 0.06, 0.02);
-  snowMoundL.receiveShadow = true;
+  // ==================== 1. PETITE SNOW MOUND & SINGLE CARVED CEDAR POST ====================
+  const postX = -0.62;
 
-  const snowMoundR = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12), snowMat);
-  snowMoundR.scale.set(1.3, 0.36, 1.08);
-  snowMoundR.position.set(0.66, 0.06, 0.02);
-  snowMoundR.receiveShadow = true;
+  const snowMound = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 12), snowMat);
+  snowMound.scale.set(1.28, 0.34, 1.15);
+  snowMound.position.set(postX, 0.05, 0.02);
+  snowMound.receiveShadow = true;
+  group.add(snowMound);
 
-  const snowBridge = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), snowMat);
-  snowBridge.scale.set(2.1, 0.24, 0.85);
-  snowBridge.position.set(0, 0.04, 0.05);
-  snowBridge.receiveShadow = true;
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.074, 1.72, 12), cedarPostMat);
+  post.position.set(postX, 0.86, 0);
+  post.castShadow = true;
+  post.receiveShadow = true;
 
-  group.add(snowMoundL, snowMoundR, snowBridge);
+  const postCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.095, 0.13, 12), darkTimberMat);
+  postCollar.position.set(postX, 0.14, 0);
 
-  // ==================== 2. TWIN CHAMFERED CEDAR TIMBER POSTS ====================
-  const postGeom = new THREE.CylinderGeometry(0.068, 0.084, 1.88, 10);
-  const postL = new THREE.Mesh(postGeom, cedarPostMat);
-  postL.position.set(-0.68, 0.94, 0);
-  postL.castShadow = true;
-  postL.receiveShadow = true;
+  // Carved wood finial cap with cute round snow puff perched on top of the post!
+  const finialCap = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.068, 0.09, 12), darkTimberMat);
+  finialCap.position.set(postX, 1.75, 0);
+  const finialSnow = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 10), snowMat);
+  finialSnow.scale.set(1.08, 0.62, 1.08);
+  finialSnow.position.set(postX, 1.81, 0);
 
-  const postR = new THREE.Mesh(postGeom, cedarPostMat);
-  postR.position.set(0.68, 0.94, 0);
-  postR.castShadow = true;
-  postR.receiveShadow = true;
+  group.add(post, postCollar, finialCap, finialSnow);
 
-  // Decorative carved timber base collars & top finial caps
-  const collarGeom = new THREE.CylinderGeometry(0.092, 0.104, 0.14, 10);
-  const collarL = new THREE.Mesh(collarGeom, darkTimberMat);
-  collarL.position.set(-0.68, 0.16, 0);
-  const collarR = new THREE.Mesh(collarGeom, darkTimberMat);
-  collarR.position.set(0.68, 0.16, 0);
+  // ==================== 2. HORIZONTAL TIMBER CROSS-ARM & WROUGHT-IRON SCROLL BRACKET ====================
+  const armY = 1.58;
+  const boardCenterX = 0.08;
+  const boardW = 1.18;
+  const boardH = 0.68;
 
-  // Horizontal lower timber brace connecting the two posts
-  const lowerBrace = new THREE.Mesh(
-    new RoundedBoxGeometry(1.48, 0.085, 0.09, 2, 0.015),
+  const crossArm = new THREE.Mesh(
+    new RoundedBoxGeometry(1.48, 0.075, 0.082, 2, 0.015),
     darkTimberMat
   );
-  lowerBrace.position.set(0, 0.56, 0);
-  lowerBrace.castShadow = true;
+  crossArm.position.set(0.06, armY, 0);
+  crossArm.castShadow = true;
+  group.add(crossArm);
 
-  group.add(postL, postR, collarL, collarR, lowerBrace);
-
-  // ==================== 3. MAIN WOODEN SIGNBOARD FRAME & CALLIGRAPHY FACE ====================
-  const boardW = 1.66;
-  const boardH = 1.04;
-  const boardCenterY = 1.24;
-
-  // Outer carved dark-timber frame box
-  const frameBack = new THREE.Mesh(
-    new RoundedBoxGeometry(boardW + 0.14, boardH + 0.14, 0.11, 3, 0.025),
-    darkTimberMat
+  // Sculpted snow pillow resting neatly along the slender top cross-arm!
+  const armSnow = new THREE.Mesh(
+    new RoundedBoxGeometry(1.52, 0.068, 0.115, 3, 0.03),
+    snowMat
   );
-  frameBack.position.set(0, boardCenterY, 0);
-  frameBack.castShadow = true;
-  frameBack.receiveShadow = true;
-  group.add(frameBack);
+  armSnow.position.set(0.06, armY + 0.058, 0);
+  armSnow.castShadow = true;
+  group.add(armSnow);
 
-  // Front painted wooden sign panel ("Để lại lời nhắn ở đây:")
-  const frontFace = new THREE.Mesh(new THREE.PlaneGeometry(boardW, boardH), signFaceMat);
-  frontFace.position.set(0, boardCenterY, 0.058);
-  frontFace.receiveShadow = true;
-  group.add(frontFace);
+  // Decorative curved wrought-iron corner scroll supporting the arm cleanly
+  const scrollCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(postX + 0.05, armY - 0.38, 0),
+    new THREE.Vector3(postX + 0.14, armY - 0.16, 0),
+    new THREE.Vector3(postX + 0.34, armY - 0.04, 0),
+  ]);
+  const scrollBrace = new THREE.Mesh(
+    new THREE.TubeGeometry(scrollCurve, 12, 0.013, 6, false),
+    wroughtIronMat
+  );
+  group.add(scrollBrace);
 
-  // Back face also shows the carved board so spinning 360° behind the tree still looks finished!
-  const backFace = new THREE.Mesh(new THREE.PlaneGeometry(boardW, boardH), signFaceMat);
-  backFace.position.set(0, boardCenterY, -0.058);
-  backFace.rotation.y = Math.PI;
-  group.add(backFace);
-
-  // ==================== 4. PITCHED NORDIC TIMBER ROOF + THICK SNOW CAP + ICICLES ====================
-  const roofY = boardCenterY + boardH / 2 + 0.1;
-  const roofSpanW = boardW + 0.42;
-  const roofDepth = 0.58;
-
-  const roofShape = new THREE.Shape();
-  roofShape.moveTo(-roofDepth / 2, 0);
-  roofShape.lineTo(0, 0.28);
-  roofShape.lineTo(roofDepth / 2, 0);
-  roofShape.lineTo(roofDepth / 2 - 0.06, -0.05);
-  roofShape.lineTo(0, 0.19);
-  roofShape.lineTo(-roofDepth / 2 + 0.06, -0.05);
-  roofShape.closePath();
-
-  const timberRoofGeom = new THREE.ExtrudeGeometry(roofShape, {
-    depth: roofSpanW,
-    bevelEnabled: true,
-    bevelThickness: 0.02,
-    bevelSize: 0.02,
-    bevelSegments: 2,
-  });
-  timberRoofGeom.rotateY(Math.PI / 2);
-  timberRoofGeom.translate(-roofSpanW / 2, roofY, 0);
-  timberRoofGeom.computeVertexNormals();
-
-  const timberRoof = new THREE.Mesh(timberRoofGeom, darkTimberMat);
-  timberRoof.castShadow = true;
-  timberRoof.receiveShadow = true;
-  group.add(timberRoof);
-
-  // Sculpted fluffy snow blanket draped over the pitched roof
-  const snowRoofShape = new THREE.Shape();
-  snowRoofShape.moveTo(-roofDepth / 2 - 0.04, 0.02);
-  snowRoofShape.lineTo(0, 0.34);
-  snowRoofShape.lineTo(roofDepth / 2 + 0.04, 0.02);
-  snowRoofShape.lineTo(roofDepth / 2 - 0.01, -0.02);
-  snowRoofShape.lineTo(0, 0.26);
-  snowRoofShape.lineTo(-roofDepth / 2 + 0.01, -0.02);
-  snowRoofShape.closePath();
-
-  const snowRoofGeom = new THREE.ExtrudeGeometry(snowRoofShape, {
-    depth: roofSpanW + 0.08,
-    bevelEnabled: true,
-    bevelThickness: 0.035,
-    bevelSize: 0.03,
-    bevelSegments: 3,
-  });
-  snowRoofGeom.rotateY(Math.PI / 2);
-  snowRoofGeom.translate(-(roofSpanW + 0.08) / 2, roofY + 0.015, 0);
-  snowRoofGeom.computeVertexNormals();
-
-  const snowRoof = new THREE.Mesh(snowRoofGeom, snowMat);
-  snowRoof.castShadow = true;
-  snowRoof.receiveShadow = true;
-  group.add(snowRoof);
-
-  // Glistening crystal icicles dangling along the front eaves
-  const icicleCount = 9;
-  for (let i = 0; i < icicleCount; i++) {
-    const t = i / (icicleCount - 1);
-    const ix = -roofSpanW * 0.44 + t * roofSpanW * 0.88;
-    const len = 0.08 + ((i * 29) % 5) * 0.022;
-    const ic = new THREE.Mesh(new THREE.ConeGeometry(0.015, len, 6), icicleMat);
+  // Tiny crystal icicles glistening beneath the snow-dusted cross-arm
+  for (let i = 0; i < 6; i++) {
+    const ix = -0.44 + i * 0.21;
+    const len = 0.055 + ((i * 23) % 4) * 0.018;
+    const ic = new THREE.Mesh(new THREE.ConeGeometry(0.012, len, 6), icicleMat);
     ic.rotation.x = Math.PI;
-    ic.position.set(ix, roofY - len * 0.45, roofDepth / 2 - 0.02);
+    ic.position.set(ix, armY - 0.035 - len * 0.45, 0.048);
     group.add(ic);
   }
 
-  // ==================== 5. CHRISTMAS PINE GARLAND, CRIMSON BOW, HOLLY BERRIES & FAIRY LIGHTS ====================
-  // Lush pine bough wreath swag mounted proudly on the front-left snowy roof fascia!
-  const garlandGroup = new THREE.Group();
-  garlandGroup.position.set(-roofSpanW * 0.34, roofY + 0.04, roofDepth / 2 + 0.045);
-
-  for (let s = 0; s < 7; s++) {
-    const angle = -0.35 + s * 0.24;
-    const sprig = new THREE.Mesh(
-      new THREE.ConeGeometry(0.058, 0.28, 6),
-      s % 2 === 0 ? pineMat : darkPineMat
-    );
-    sprig.position.set(Math.cos(angle) * 0.14 - 0.06, Math.sin(angle) * 0.1 - 0.04, 0);
-    sprig.rotation.z = angle - Math.PI / 2;
-    garlandGroup.add(sprig);
-  }
-
-  // Crimson velvet holiday bow + glossy holly berries + miniature golden bauble
-  const bowLoopL = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.026, 8, 16), crimsonVelvetMat);
-  bowLoopL.scale.set(1.2, 0.85, 0.65);
-  bowLoopL.position.set(-0.08, 0.02, 0.045);
-  bowLoopL.rotation.z = 0.28;
-
-  const bowLoopR = bowLoopL.clone();
-  bowLoopR.position.set(0.08, 0.02, 0.045);
-  bowLoopR.rotation.z = -0.28;
-
-  const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), crimsonVelvetMat);
-  bowKnot.position.set(0, 0.015, 0.056);
-
-  const goldBauble = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 14), goldMat);
-  goldBauble.position.set(0.12, -0.095, 0.04);
-
-  const rubyBauble = new THREE.Mesh(new THREE.SphereGeometry(0.05, 14, 14), crimsonVelvetMat);
-  rubyBauble.position.set(-0.1, -0.105, 0.04);
-
-  garlandGroup.add(bowLoopL, bowLoopR, bowKnot, goldBauble, rubyBauble);
-  group.add(garlandGroup);
-
-  // Small matching evergreen holly sprig on bottom-right corner
-  const bottomSprig = new THREE.Group();
-  bottomSprig.position.set(boardW / 2 - 0.1, boardCenterY - boardH / 2 + 0.02, 0.085);
-  for (let k = 0; k < 4; k++) {
-    const leaf = new THREE.Mesh(
-      new THREE.ConeGeometry(0.04, 0.18, 6),
-      k % 2 === 0 ? pineMat : darkPineMat
-    );
-    const a = 2.2 + k * 0.42;
-    leaf.position.set(Math.cos(a) * 0.07, Math.sin(a) * 0.06, 0);
-    leaf.rotation.z = a - Math.PI / 2;
-    bottomSprig.add(leaf);
-  }
-  const berryOffsets = [
-    [0, 0, 0.03],
-    [0.036, 0.02, 0.03],
-    [-0.025, 0.032, 0.03],
-  ];
-  berryOffsets.forEach(([bx, by, bz]) => {
-    const berry = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 10), crimsonVelvetMat);
-    berry.position.set(bx, by, bz);
-    bottomSprig.add(berry);
-  });
-  group.add(bottomSprig);
-
-  // Draped festive fairy-light wire + warm glowing bulbs along the front eaves
-  const wirePts: THREE.Vector3[] = [];
-  const bulbCount = 9;
+  // Petite fairy-light bulbs sparkling gently along the top cross-arm
+  const bulbCount = 7;
   const fairyBulbs = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(0.026, 8, 8),
+    new THREE.SphereGeometry(0.021, 8, 8),
     fairyBulbMat,
     bulbCount
   );
   const bDummy = new THREE.Object3D();
-
-  for (let i = 0; i <= 16; i++) {
-    const f = i / 16;
-    const wx = -roofSpanW * 0.45 + f * roofSpanW * 0.9;
-    const sag = Math.sin(f * Math.PI * 2) * 0.045;
-    wirePts.push(new THREE.Vector3(wx, roofY - 0.04 - Math.abs(sag), roofDepth / 2 + 0.015));
-  }
-  const fairyWire = new THREE.Mesh(
-    new THREE.TubeGeometry(new THREE.CatmullRomCurve3(wirePts), 20, 0.007, 5, false),
-    wroughtIronMat
-  );
-  group.add(fairyWire);
-
   for (let b = 0; b < bulbCount; b++) {
-    const f = (b + 0.5) / bulbCount;
-    const bx = -roofSpanW * 0.43 + f * roofSpanW * 0.86;
-    const sag = Math.abs(Math.sin(f * Math.PI * 2)) * 0.045;
-    bDummy.position.set(bx, roofY - 0.068 - sag, roofDepth / 2 + 0.02);
+    const f = b / (bulbCount - 1);
+    const bx = -0.5 + f * 1.12;
+    const sag = Math.sin(f * Math.PI) * 0.025;
+    bDummy.position.set(bx, armY - 0.052 - sag, 0.054);
     bDummy.updateMatrix();
     fairyBulbs.setMatrixAt(b, bDummy.matrix);
   }
   fairyBulbs.instanceMatrix.needsUpdate = true;
   group.add(fairyBulbs);
 
-  // ==================== 6. SWAYING WROUGHT-IRON HANGING CHRISTMAS LANTERN ====================
-  const bracketCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(roofSpanW / 2 - 0.1, roofY - 0.02, 0.02),
-    new THREE.Vector3(roofSpanW / 2 + 0.14, roofY + 0.05, 0.02),
-    new THREE.Vector3(roofSpanW / 2 + 0.24, roofY - 0.03, 0.02),
-  ]);
-  const bracketMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(bracketCurve, 12, 0.016, 6, false),
-    wroughtIronMat
+  // ==================== 3. GENTLY SWAYING HANGING WOODEN PLAQUE ("Để lại lời nhắn ở đây:") ====================
+  const plaquePivot = new THREE.Group();
+  plaquePivot.position.set(boardCenterX, armY - 0.03, 0);
+
+  // Two twin wrought-iron hanging rings suspending the wooden board from the cross-arm!
+  for (const rx of [-0.36, 0.36]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.009, 6, 14), wroughtIronMat);
+    ring.position.set(rx, -0.05, 0);
+    ring.rotation.y = Math.PI / 2;
+    plaquePivot.add(ring);
+  }
+
+  const plaqueDropY = -0.46;
+
+  // Compact beveled dark-walnut plaque frame
+  const frameBack = new THREE.Mesh(
+    new RoundedBoxGeometry(boardW + 0.1, boardH + 0.1, 0.085, 3, 0.024),
+    darkTimberMat
   );
-  group.add(bracketMesh);
+  frameBack.position.set(0, plaqueDropY, 0);
+  frameBack.castShadow = true;
+  frameBack.receiveShadow = true;
+  plaquePivot.add(frameBack);
 
+  // Front & back calligraphy sign faces
+  const frontFace = new THREE.Mesh(new THREE.PlaneGeometry(boardW, boardH), signFaceMat);
+  frontFace.position.set(0, plaqueDropY, 0.045);
+  frontFace.receiveShadow = true;
+  const backFace = new THREE.Mesh(new THREE.PlaneGeometry(boardW, boardH), signFaceMat);
+  backFace.position.set(0, plaqueDropY, -0.045);
+  backFace.rotation.y = Math.PI;
+  plaquePivot.add(frontFace, backFace);
+
+  // Cute festive pine sprig + crimson felt bow + tiny gold bauble perched on upper-left plaque corner!
+  const cornerSwag = new THREE.Group();
+  cornerSwag.position.set(-boardW / 2 + 0.08, plaqueDropY + boardH / 2 + 0.01, 0.062);
+  for (let s = 0; s < 5; s++) {
+    const ang = -0.4 + s * 0.32;
+    const sprig = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.18, 6), pineMat);
+    sprig.position.set(Math.cos(ang) * 0.085 - 0.03, Math.sin(ang) * 0.06 - 0.02, 0);
+    sprig.rotation.z = ang - Math.PI / 2;
+    cornerSwag.add(sprig);
+  }
+  const bowL = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.018, 8, 14), crimsonFeltMat);
+  bowL.scale.set(1.2, 0.82, 0.68);
+  bowL.position.set(-0.055, 0.015, 0.03);
+  bowL.rotation.z = 0.28;
+  const bowR = bowL.clone();
+  bowR.position.x = 0.055;
+  bowR.rotation.z = -0.28;
+  const bowCenter = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), crimsonFeltMat);
+  bowCenter.position.set(0, 0.012, 0.042);
+  const miniGold = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), goldMat);
+  miniGold.position.set(0.075, -0.065, 0.03);
+  cornerSwag.add(bowL, bowR, bowCenter, miniGold);
+  plaquePivot.add(cornerSwag);
+
+  // Invisible raycast hit collider hugging the hanging plaque
+  const hitTarget = new THREE.Mesh(
+    new THREE.BoxGeometry(boardW + 0.24, boardH + 0.24, 0.38),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitTarget.position.set(0, plaqueDropY, 0);
+  hitTarget.userData = { isSignboard: true };
+  plaquePivot.add(hitTarget);
+
+  group.add(plaquePivot);
+
+  // ==================== 4. SWAYING MINI BRASS CHRISTMAS LANTERN AT OUTER ARM TIP ====================
   const lanternPivot = new THREE.Group();
-  lanternPivot.position.set(roofSpanW / 2 + 0.24, roofY - 0.04, 0.02);
+  lanternPivot.position.set(0.76, armY - 0.03, 0);
 
-  const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.13, 6), wroughtIronMat);
-  chain.position.y = -0.065;
-  const lanternRoof = new THREE.Mesh(new THREE.ConeGeometry(0.105, 0.09, 6), wroughtIronMat);
-  lanternRoof.position.y = -0.15;
-  const lanternGlass = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.072, 0.06, 0.16, 6),
+  const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.11, 6), wroughtIronMat);
+  chain.position.y = -0.055;
+  const lRoof = new THREE.Mesh(new THREE.ConeGeometry(0.088, 0.075, 6), wroughtIronMat);
+  lRoof.position.y = -0.13;
+  const lGlass = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.06, 0.05, 0.14, 6),
     warmLanternGlassMat
   );
-  lanternGlass.position.y = -0.26;
-  const lanternBase = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.055, 0.05, 6), wroughtIronMat);
-  lanternBase.position.y = -0.355;
+  lGlass.position.y = -0.22;
+  const lBase = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.048, 0.042, 6), wroughtIronMat);
+  lBase.position.y = -0.3;
 
   const lanternHaloMat = new THREE.SpriteMaterial({
     map: glowSpriteTex,
@@ -651,29 +525,17 @@ export function buildWishSignboard(
     depthWrite: false,
   });
   const lanternHalo = new THREE.Sprite(lanternHaloMat);
-  lanternHalo.scale.set(1.25, 1.25, 1);
-  lanternHalo.position.y = -0.26;
+  lanternHalo.scale.set(1.08, 1.08, 1);
+  lanternHalo.position.y = -0.22;
 
-  lanternPivot.add(chain, lanternRoof, lanternGlass, lanternBase, lanternHalo);
+  lanternPivot.add(chain, lRoof, lGlass, lBase, lanternHalo);
   group.add(lanternPivot);
 
-  // ==================== 7. INVISIBLE RAYCAST HIT COLLIDER (THREEJS-INTERACTION BEST PRACTICE) ====================
-  const hitTarget = new THREE.Mesh(
-    new THREE.BoxGeometry(boardW + 0.26, boardH + 0.26, 0.42),
-    new THREE.MeshBasicMaterial({ visible: false })
-  );
-  hitTarget.position.set(0, boardCenterY, 0);
-  hitTarget.userData = { isSignboard: true };
-  group.add(hitTarget);
-
-  // ==================== HARMONIOUS PLACEMENT NEXT TO THE HERO CHRISTMAS TREE ====================
-  // Delicately scaled (0.84) & nestled beside the front-right edge of the tree plaza so it frames
-  // Chiikawa cleanly, leaves the Snowman & Usagi completely unobstructed to the right, and fits
-  // inside BOTH Desktop (1200x900) AND Mobile portrait (390x844) viewports!
-  const signX = 3.22;
-  const signZ = 2.68;
+  // ==================== COMPACT HARMONIOUS PLACEMENT BESIDE THE TREE & CHIIKAWA ====================
+  const signX = 3.35;
+  const signZ = 2.75;
   const groundY = getWinterTerrainHeightAt(signX, signZ);
-  group.scale.setScalar(0.84);
+  group.scale.setScalar(0.92);
   group.position.set(signX, groundY, signZ);
   group.rotation.y = -0.32;
 
@@ -685,23 +547,25 @@ export function buildWishSignboard(
   };
 
   const update = (elapsed: number) => {
-    // Gentle Arctic winter breeze swaying the hanging brass lantern
-    lanternPivot.rotation.z = Math.sin(elapsed * 1.45) * 0.075;
-    lanternPivot.rotation.x = Math.cos(elapsed * 1.1) * 0.035;
+    // Gentle winter breeze swaying BOTH the hanging wooden plaque & the brass lantern!
+    plaquePivot.rotation.x = Math.sin(elapsed * 1.15) * 0.042;
+    plaquePivot.rotation.z = Math.cos(elapsed * 0.85) * 0.016;
+    lanternPivot.rotation.z = Math.sin(elapsed * 1.55 + 0.8) * 0.085;
+    lanternPivot.rotation.x = Math.cos(elapsed * 1.2) * 0.04;
 
-    // Smooth hover lantern & calligraphy glow elevation
     const targetHover = hovered ? 1 : 0;
     hoverBlend += (targetHover - hoverBlend) * 0.14;
 
-    const flicker = 0.54 + Math.sin(elapsed * 4.2) * 0.05;
-    lanternHaloMat.opacity = flicker + hoverBlend * 0.28;
-    const haloScale = 1.24 + hoverBlend * 0.34;
+    const flicker = 0.52 + Math.sin(elapsed * 4.2) * 0.05;
+    lanternHaloMat.opacity = flicker + hoverBlend * 0.3;
+    const haloScale = 1.06 + hoverBlend * 0.3;
     lanternHalo.scale.set(haloScale, haloScale, 1);
 
-    signFaceMat.emissiveIntensity = 0.62 + hoverBlend * 0.38;
+    signFaceMat.emissiveIntensity = 0.68 + hoverBlend * 0.42;
   };
 
   const dispose = () => {
+    disposed = true;
     albedoMap.dispose();
     emissiveMap.dispose();
     bumpMap.dispose();
