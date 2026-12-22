@@ -434,6 +434,76 @@
   animation: clubLetterEntrance 540ms var(--ease-drawer) both;
 }
 
+/* ==================== 3D SEALED CHRISTMAS ENVELOPE ==================== */
+
+.envelope-3d-scene {
+  perspective: 1450px;
+}
+
+.envelope-3d-body {
+  position: relative;
+  transform-style: preserve-3d;
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 249, 236, 0) 60%),
+    linear-gradient(162deg, #fffdf7 0%, #f9edd6 54%, #edd9b4 100%);
+  border: 1px solid rgba(212, 162, 86, 0.72);
+  box-shadow:
+    0 38px 90px -14px rgba(2, 6, 23, 0.88),
+    0 12px 28px -8px rgba(42, 18, 8, 0.45),
+    0 0 55px rgba(245, 208, 138, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -2px 6px rgba(158, 108, 44, 0.16);
+}
+
+.envelope-flap-pivot {
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.envelope-flap-open {
+  transform: rotateX(176deg);
+}
+
+.envelope-flap-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.envelope-flap-lining {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateX(180deg);
+}
+
+@keyframes envelopeFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes waxPulseHalo {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.82;
+  }
+}
+
+.animate-envelope-float {
+  animation: envelopeFloat 4.4s ease-in-out infinite;
+}
+
+.animate-wax-halo {
+  animation: waxPulseHalo 2.6s ease-in-out infinite;
+}
+
 /* ==================== MATERIALIZE & STAGGER CHOREOGRAPHY ==================== */
 
 @keyframes materializeSurface {
@@ -549,6 +619,8 @@
 
 /* Accessibility: Reduced Motion & Reduced Transparency (apple-design §14) */
 @media (prefers-reduced-motion: reduce) {
+  .animate-envelope-float,
+  .animate-wax-halo,
   .animate-club-letter-in,
   .animate-letter-unfold,
   .animate-materialize,

@@ -4,6 +4,7 @@ import { BlizzardTransition } from './components/BlizzardTransition';
 import { ClubWelcomeLetter } from './components/ClubWelcomeLetter';
 import { CreateWishModal } from './components/CreateWishModal';
 import { CursorStardust } from './components/CursorStardust';
+import { SealedEnvelope3D } from './components/SealedEnvelope3D';
 import { ThreeChristmasScene } from './components/ThreeChristmasScene';
 import { TreeHud } from './components/TreeHud';
 import { INITIAL_DEMO_WISHES, parseDepartmentParam } from './data/clubData';
@@ -18,7 +19,7 @@ import {
 } from './lib/supabase';
 import { DepartmentId, MemberProfile, WishItem } from './types';
 
-type StageView = 'letter' | 'tree';
+type StageView = 'envelope' | 'letter' | 'tree';
 
 function readInitialProfileFromUrl(): MemberProfile {
   if (typeof window === 'undefined') {
@@ -36,7 +37,7 @@ function readInitialProfileFromUrl(): MemberProfile {
 export const App: React.FC = () => {
   const initialProfile = useMemo(() => readInitialProfileFromUrl(), []);
   const [profile] = useState<MemberProfile>(initialProfile);
-  const [stage, setStage] = useState<StageView>('letter');
+  const [stage, setStage] = useState<StageView>('envelope');
   const [hasEnteredOnce, setHasEnteredOnce] = useState(false);
   const [isBlizzardActive, setIsBlizzardActive] = useState(false);
 
@@ -179,7 +180,12 @@ export const App: React.FC = () => {
       {/* Rainbow Stardust Mouse Cursor Trail */}
       <CursorStardust enabled={highQualityEffects} />
 
-      {/* Opening Experience: Special Collector's Edition Club Christmas Letter Popup */}
+      {/* Act 1: Interactive 3D Sealed Vintage Christmas Envelope */}
+      {stage === 'envelope' && (
+        <SealedEnvelope3D onOpened={() => setStage('letter')} />
+      )}
+
+      {/* Act 2: Special Collector's Edition Club Christmas Letter Popup */}
       {stage === 'letter' && (
         <ClubWelcomeLetter
           recipientName={profile.name}
