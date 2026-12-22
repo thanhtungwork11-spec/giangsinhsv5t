@@ -9,7 +9,11 @@ import { COLOR_THEMES } from '../data/clubData';
 import { soundEngine } from '../lib/soundEngine';
 import { buildChiikawaFriends } from '../scene3d/buildChiikawaFriends';
 import { buildAAAHeroChristmasTree, HeroTreeController } from '../scene3d/buildHeroTree';
-import { buildAAAOrnamentMesh, setSharedOrnamentBumpMap } from '../scene3d/buildOrnaments';
+import {
+  buildAAAOrnamentMesh,
+  setSharedOrnamentBumpMap,
+  setSharedOrnamentGlowTexture,
+} from '../scene3d/buildOrnaments';
 import { buildAAAWinterWorld } from '../scene3d/buildWinterWorld';
 import { buildWishSignboard } from '../scene3d/buildWishSignboard';
 import {
@@ -42,6 +46,8 @@ interface HoverTooltip {
 interface OrnamentInstance {
   wishId: string;
   group: THREE.Group;
+  swingPivot: THREE.Object3D;
+  auraSprite: THREE.Sprite | null;
   hitMesh: THREE.Object3D | null;
   targetPos: THREE.Vector3;
   startPos: THREE.Vector3;
@@ -232,6 +238,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     const snowDetailTex = createSnowDetailMap();
     const filigreeBumpTex = createOrnamentFiligreeBumpMap();
     setSharedOrnamentBumpMap(filigreeBumpTex);
+    setSharedOrnamentGlowTexture(glowSpriteTex);
 
     const winterWorld = buildAAAWinterWorld(isMobile, glowSpriteTex, snowDetailTex);
     scene.add(winterWorld.group);
@@ -525,18 +532,33 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         inst.swingX = THREE.MathUtils.clamp(inst.swingX + inst.velX * safeDt, -0.64, 0.24);
         inst.spinY = THREE.MathUtils.clamp(inst.spinY + inst.velSpinY * safeDt, -0.85, 0.85);
 
-        // Apply physical rotation in ornament's outward-facing branch coordinate frame
-        inst.group.rotation.order = 'YXZ';
-        inst.group.rotation.y = -inst.azimuth + Math.PI / 2 + inst.spinY;
-        inst.group.rotation.x = inst.swingX;
-        inst.group.rotation.z = inst.swingZ;
+        // Stationary root aligns the wooden branch twig radially outward from the spruce tree;
+        // ONLY swingPivot swings & twists around (0, 0, 0) like a real hanging ornament!
+        inst.group.rotation.set(0, -inst.azimuth + Math.PI / 2, 0);
+        inst.swingPivot.rotation.order = 'YXZ';
+        inst.swingPivot.rotation.y = inst.spinY;
+        inst.swingPivot.rotation.x = inst.swingX;
+        inst.swingPivot.rotation.z = inst.swingZ;
 
         const isHovered = hoveredWishId === inst.wishId;
         const isSelected = selId === inst.wishId;
-        let goalScale = isMatch ? 1.18 : 0.46;
-        if (isSelected) goalScale = 1.56 + Math.sin(elapsed * 5) * 0.06;
-        else if (isHovered) goalScale = 1.42;
-        else if (q && isMatch) goalScale = 1.46 + Math.sin(elapsed * 4) * 0.07;
+        let goalScale = isMatch ? 1.26 : 0.48;
+        if (isSelected) goalScale = 1.6 + Math.sin(elapsed * 5) * 0.06;
+        else if (isHovered) goalScale = 1.48;
+        else if (q && isMatch) goalScale = 1.5 + Math.sin(elapsed * 4) * 0.07;
+
+        // Subtle breathing candlelit aura around wish keepsakes (brightens softly on hover/select)
+        if (inst.auraSprite) {
+          const pulse = 0.36 + Math.sin(elapsed * 2.2 + inst.phase) * 0.08;
+          const auraAlpha = isMatch
+            ? isSelected || isHovered
+              ? 0.72
+              : pulse
+            : 0.08;
+          (inst.auraSprite.material as THREE.SpriteMaterial).opacity = auraAlpha;
+          const auraSize = isSelected || isHovered ? 1.18 : 0.92 + Math.sin(elapsed * 2.2 + inst.phase) * 0.05;
+          inst.auraSprite.scale.set(auraSize, auraSize, 1);
+        }
 
         inst.baseScale += (goalScale - inst.baseScale) * 0.14;
         inst.group.scale.setScalar(inst.baseScale);
@@ -635,7 +657,14 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         const meshGroup = buildAAAOrnamentMesh(w.ornament_type, theme.hex, theme.emissiveHex, true, true);
         meshGroup.userData = { wishId: w.id };
 
-        const hitChild = meshGroup.children.find((c) => c.userData?.isHitTarget) ?? null;
+        const swingPivot =
+          meshGroup.children.find((c) => c.userData?.isSwingPivot) ?? meshGroup;
+        let hitChild: THREE.Object3D | null = null;
+        let auraSprite: THREE.Sprite | null = null;
+        meshGroup.traverse((c) => {
+          if (c.userData?.isHitTarget) hitChild = c;
+          if (c.userData?.isWishAura) auraSprite = c as THREE.Sprite;
+        });
 
         const shouldFlyIn = flyingWishId === w.id || Boolean(w.isNew);
         const startPos = shouldFlyIn
@@ -643,8 +672,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
           : targetPos.clone();
 
         meshGroup.position.copy(startPos);
-        meshGroup.rotation.order = 'YXZ';
-        meshGroup.rotation.y = -azimuth + Math.PI / 2;
+        meshGroup.rotation.set(0, -azimuth + Math.PI / 2, 0);
         group.add(meshGroup);
         changed = true;
 
@@ -654,13 +682,15 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         ornamentMapRef.current.set(w.id, {
           wishId: w.id,
           group: meshGroup,
+          swingPivot,
+          auraSprite,
           hitMesh: hitChild,
           targetPos,
           startPos,
           flyProgress: shouldFlyIn ? 0 : 1,
           phase,
           azimuth,
-          baseScale: shouldFlyIn ? 0.2 : 1.18,
+          baseScale: shouldFlyIn ? 0.2 : 1.26,
           swingX: 0,
           swingZ: 0,
           spinY: 0,

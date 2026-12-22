@@ -206,11 +206,11 @@ export function buildAAAHeroChristmasTree(
         }
         boughTransforms.push({ mat: dummy.matrix.clone(), col: c });
 
-        // Record exact physical outer spruce branch tip coordinates so every hanging wish
-        // clasps directly onto a real 3D pine branch with zero mid-air floating!
-        if (depthLayer === 2 && t >= 0.07 && t <= 0.88) {
-          const anchorR = r + boughScale * 0.44;
-          const anchorY = by - boughScale * 0.14;
+        // Record exact OUTERMOST spruce branch tip coordinates so every hanging wish ornament
+        // clears the dense green pine needles cleanly (0% occlusion!) while clasping onto a real twig!
+        if (depthLayer === 2 && t >= 0.08 && t <= 0.86) {
+          const anchorR = r + boughScale * 0.92;
+          const anchorY = by - boughScale * 0.24;
           branchAnchors.push({
             pos: new THREE.Vector3(Math.cos(ang) * anchorR, anchorY, Math.sin(ang) * anchorR),
             azimuth: ang,

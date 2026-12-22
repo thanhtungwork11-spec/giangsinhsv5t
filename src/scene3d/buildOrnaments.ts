@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { OrnamentType } from '../types';
 
 let sharedFiligreeBump: THREE.Texture | null = null;
+let sharedGlowSpriteTex: THREE.Texture | null = null;
 
 interface ArtisanTextureSet {
   woolMap: THREE.CanvasTexture;
@@ -445,7 +446,10 @@ interface SharedOrnamentPool {
   blushCheekMat: THREE.MeshStandardMaterial;
   gingerbreadMat: THREE.MeshStandardMaterial;
   hitMat: THREE.MeshBasicMaterial;
-  // Branch attachment hardware (pivot strictly at y = 0 where hook clasps the real pine twig!)
+  // Branch attachment hardware (stationary spruce twig bridging into tree + pivot strictly at y = 0!)
+  twigStemGeom: THREE.CylinderGeometry;
+  twigNeedleGeom: THREE.ConeGeometry;
+  twigBarkMat: THREE.MeshStandardMaterial;
   branchHookGeom: THREE.TubeGeometry;
   branchClaspGeom: THREE.TorusGeometry;
   hangCordGeom: THREE.CylinderGeometry;
@@ -504,6 +508,10 @@ export function setSharedOrnamentBumpMap(tex: THREE.Texture): void {
     pool.brushedGoldMat.bumpMap = tex;
     pool.brushedGoldMat.needsUpdate = true;
   }
+}
+
+export function setSharedOrnamentGlowTexture(tex: THREE.Texture): void {
+  sharedGlowSpriteTex = tex;
 }
 
 function getPool(): SharedOrnamentPool {
@@ -617,6 +625,20 @@ function getPool(): SharedOrnamentPool {
     metalness: 0.0,
   });
 
+  const twigBarkMat = new THREE.MeshStandardMaterial({
+    color: 0x3b2314,
+    roughness: 0.92,
+    metalness: 0.0,
+  });
+
+  const twigStemGeom = new THREE.CylinderGeometry(0.011, 0.022, 0.34, 6);
+  twigStemGeom.rotateX(Math.PI / 2);
+  twigStemGeom.translate(0, 0.014, -0.16);
+
+  const twigNeedleGeom = new THREE.ConeGeometry(0.055, 0.24, 6);
+  twigNeedleGeom.rotateX(-Math.PI / 2);
+  twigNeedleGeom.translate(0, 0.018, -0.18);
+
   const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 
   // Hand-bent aged bronze S-hook clasped directly at y = 0 on the spruce branch
@@ -685,6 +707,9 @@ function getPool(): SharedOrnamentPool {
     blushCheekMat,
     gingerbreadMat,
     hitMat,
+    twigStemGeom,
+    twigNeedleGeom,
+    twigBarkMat,
     branchHookGeom: new THREE.TubeGeometry(branchHookCurve, 12, 0.0095, 6, false),
     branchClaspGeom: new THREE.TorusGeometry(0.034, 0.0085, 6, 14),
     hangCordGeom: new THREE.CylinderGeometry(0.0085, 0.0085, 0.1, 6),
@@ -866,27 +891,34 @@ export function buildAAAOrnamentMesh(
 ): THREE.Group {
   const p = getPool();
   const root = new THREE.Group();
+  const swingPivot = new THREE.Group();
+  swingPivot.userData.isSwingPivot = true;
   const bodyContainer = new THREE.Group();
-  // Warm storybook pastel-rich palette lift so matte felt/wool/ceramic glows softly under moonlight!
-  const baseColor = new THREE.Color(hexColor).lerp(new THREE.Color(0xfff7ed), 0.14);
+  // Warm storybook pastel-rich palette lift so matte felt/wool/ceramic stands out softly against dark pine!
+  const baseColor = new THREE.Color(hexColor).lerp(new THREE.Color(0xfffbeb), 0.18);
   const glowColor = new THREE.Color(emissiveHex);
 
   if (asHangingOrnament) {
-    // Hand-bent aged bronze hook + braided twine cord anchored strictly at y = 0!
-    const wireHook = new THREE.Mesh(p.branchHookGeom, p.agedBronzeMat);
+    // Stationary spruce branch tip twig & needle tuft growing straight out of the tree (never detaches!)
+    const twig = new THREE.Mesh(p.twigStemGeom, p.twigBarkMat);
+    const twigNeedles = new THREE.Mesh(p.twigNeedleGeom, p.leafMat);
     const branchClasp = new THREE.Mesh(p.branchClaspGeom, p.agedBronzeMat);
     branchClasp.rotation.y = Math.PI / 2;
     branchClasp.position.set(0, 0.012, 0);
+    root.add(twig, twigNeedles, branchClasp);
+
+    // Swinging aged-bronze S-hook + braided twine cord mounted inside swingPivot around (0, 0, 0)!
+    const wireHook = new THREE.Mesh(p.branchHookGeom, p.agedBronzeMat);
     const cord = new THREE.Mesh(p.hangCordGeom, p.twineMat);
     cord.position.set(0, -0.055, 0);
-    root.add(wireHook, branchClasp, cord);
+    swingPivot.add(wireHook, cord);
   }
 
   let bodyDropY = 0;
 
   if (type === 'bell') {
     // 1. HAND-CARVED PAINTED FOLK-WOOD BELL + ICED GINGERBREAD MAN COOKIE CHARM
-    bodyDropY = asHangingOrnament ? -0.31 : 0;
+    bodyDropY = asHangingOrnament ? -0.3 : 0;
     const key = `folkBell|${hexColor}|${emissiveHex}`;
     let woodBellMat = colorMaterialCache.get(key) as THREE.MeshStandardMaterial | undefined;
     if (!woodBellMat) {
@@ -896,7 +928,7 @@ export function buildAAAOrnamentMesh(
         bumpMap: p.textures.folkWoodBump,
         bumpScale: 0.024,
         emissive: glowColor,
-        emissiveIntensity: 0.24,
+        emissiveIntensity: 0.38,
         roughness: 0.72,
         metalness: 0.04,
       });
@@ -941,7 +973,7 @@ export function buildAAAOrnamentMesh(
         bumpMap: p.textures.feltBump,
         bumpScale: 0.022,
         emissive: glowColor,
-        emissiveIntensity: 0.34,
+        emissiveIntensity: 0.44,
         roughness: 0.9,
         metalness: 0.0,
         sheen: 1.0,
@@ -1042,7 +1074,7 @@ export function buildAAAOrnamentMesh(
           bumpMap: p.textures.woolBump,
           bumpScale: 0.026,
           emissive: glowColor,
-          emissiveIntensity: 0.24,
+          emissiveIntensity: 0.38,
           roughness: 0.88,
           metalness: 0.0,
           sheen: 0.95,
@@ -1096,7 +1128,7 @@ export function buildAAAOrnamentMesh(
         bumpMap: p.textures.ceramicBump,
         bumpScale: 0.016,
         emissive: glowColor,
-        emissiveIntensity: 0.26,
+        emissiveIntensity: 0.38,
         metalness: 0.04,
         roughness: 0.48,
         clearcoat: 0.28,
@@ -1143,13 +1175,44 @@ export function buildAAAOrnamentMesh(
   }
 
   bodyContainer.position.y = bodyDropY;
-  root.add(bodyContainer);
 
-  if (includeHitCollider) {
-    const hitMesh = new THREE.Mesh(p.hitGeom, p.hitMat);
-    hitMesh.position.y = bodyDropY;
-    hitMesh.userData.isHitTarget = true;
-    root.add(hitMesh);
+  if (asHangingOrnament) {
+    // Soft dreamy candlelit starlight aura gently highlighting each clickable wish keepsake!
+    if (sharedGlowSpriteTex) {
+      const auraColor = new THREE.Color(hexColor).lerp(new THREE.Color(0xfff3c4), 0.55);
+      const auraMat = new THREE.SpriteMaterial({
+        map: sharedGlowSpriteTex,
+        color: auraColor,
+        transparent: true,
+        opacity: 0.42,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const auraSprite = new THREE.Sprite(auraMat);
+      auraSprite.position.set(0, bodyDropY, -0.04);
+      auraSprite.scale.set(0.92, 0.92, 1);
+      auraSprite.userData.isWishAura = true;
+      swingPivot.add(auraSprite);
+    }
+
+    swingPivot.add(bodyContainer);
+
+    if (includeHitCollider) {
+      const hitMesh = new THREE.Mesh(p.hitGeom, p.hitMat);
+      hitMesh.position.y = bodyDropY;
+      hitMesh.userData.isHitTarget = true;
+      swingPivot.add(hitMesh);
+    }
+
+    root.add(swingPivot);
+  } else {
+    root.add(bodyContainer);
+    if (includeHitCollider) {
+      const hitMesh = new THREE.Mesh(p.hitGeom, p.hitMat);
+      hitMesh.position.y = bodyDropY;
+      hitMesh.userData.isHitTarget = true;
+      root.add(hitMesh);
+    }
   }
 
   return root;
