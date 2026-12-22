@@ -1,0 +1,560 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Emil Kowalski & Apple WWDC Fluid Interface Easing Tokens */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring-settle: cubic-bezier(0.19, 1, 0.22, 1);
+
+  /* Luxury Holiday Liquid Glass Color Tokens */
+  --glass-surface-heavy: rgba(8, 12, 28, 0.76);
+  --glass-surface-medium: rgba(12, 17, 38, 0.64);
+  --glass-surface-light: rgba(255, 255, 255, 0.065);
+  --glass-border-outer: rgba(255, 255, 255, 0.14);
+  --glass-border-gold: rgba(251, 191, 36, 0.28);
+  --champagne-gold: #f5d08a;
+  --champagne-deep: #d49b38;
+  --ivory-text: #f8f5ee;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #050817;
+    color: var(--ivory-text);
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* ==================== APPLE LIQUID GLASS SURFACES ==================== */
+
+/* Primary Spatial Modal / Card Monolith */
+.liquid-glass-monolith {
+  background:
+    radial-gradient(120% 90% at 50% 0%, rgba(245, 208, 138, 0.09) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(165deg, rgba(13, 18, 40, 0.82) 0%, rgba(7, 10, 24, 0.88) 100%);
+  backdrop-filter: blur(28px) saturate(165%);
+  -webkit-backdrop-filter: blur(28px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 32px 80px -12px rgba(2, 5, 18, 0.82),
+    0 0 0 1px rgba(2, 6, 23, 0.5),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 0 rgba(245, 208, 138, 0.1);
+}
+
+/* Floating VisionOS Bottom Dock & Popover Surfaces */
+.liquid-glass-dock {
+  background: linear-gradient(
+    180deg,
+    rgba(16, 22, 46, 0.72) 0%,
+    rgba(9, 13, 30, 0.82) 100%
+  );
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 18px 44px -8px rgba(2, 6, 23, 0.78),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.26);
+}
+
+/* Subtle Recessed Well (Inputs, Quotes, Segmented Tracks) */
+.liquid-glass-well {
+  background: rgba(4, 7, 19, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.36);
+}
+
+/* Legacy compatibility alias upgraded to Liquid Glass */
+.cosmic-glass {
+  background: linear-gradient(165deg, rgba(13, 18, 40, 0.84) 0%, rgba(7, 10, 24, 0.89) 100%);
+  backdrop-filter: blur(26px) saturate(165%);
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow:
+    0 28px 68px -10px rgba(2, 6, 23, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.cosmic-glass-pill {
+  background: rgba(11, 16, 36, 0.72);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow:
+    0 10px 28px rgba(2, 6, 23, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+/* ==================== OPTICAL TYPOGRAPHY & FOIL TEXT ==================== */
+
+.display-editorial {
+  font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  font-optical-sizing: auto;
+}
+
+.champagne-foil-text {
+  background: linear-gradient(
+    112deg,
+    #fff8eb 0%,
+    #f5d08a 34%,
+    #fef3c7 54%,
+    #e2a94b 78%,
+    #fff4d6 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.aurora-text {
+  background: linear-gradient(105deg, #fff6d6 0%, #f5d08a 42%, #a5f3fc 80%, #f3e8ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ==================== TACTILE BUTTONS & INTERACTION PHYSICS ==================== */
+
+.tactile-press {
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    box-shadow 200ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+.tactile-press:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Signature Champagne Gold Primary CTA */
+.btn-champagne-gold {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fae2ad 0%, #eab960 52%, #d89b37 100%);
+  color: #171106;
+  border: 1px solid rgba(255, 248, 225, 0.65);
+  box-shadow:
+    0 10px 28px -4px rgba(216, 155, 55, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 0 rgba(146, 88, 14, 0.35);
+  transition:
+    transform 150ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),
+    filter 200ms var(--ease-out);
+}
+
+.btn-champagne-gold:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-champagne-gold:hover:not(:disabled) {
+    filter: brightness(1.05);
+    box-shadow:
+      0 14px 36px -4px rgba(234, 185, 96, 0.56),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  }
+
+  .dock-icon-btn:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #fff8eb;
+  }
+}
+
+/* ==================== VINTAGE CHRISTMAS LETTER STATIONERY ==================== */
+
+.xmas-letter-paper {
+  position: relative;
+  background:
+    radial-gradient(120% 85% at 50% 0%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 250, 238, 0) 60%),
+    radial-gradient(80% 70% at 100% 100%, rgba(217, 169, 98, 0.14) 0%, transparent 65%),
+    linear-gradient(168deg, #fffdf7 0%, #fcf4e3 52%, #f5e6c8 100%);
+  color: #2b1a12;
+  border: 1px solid rgba(212, 165, 92, 0.55);
+  box-shadow:
+    0 34px 90px -12px rgba(2, 6, 23, 0.86),
+    0 0 0 1px rgba(255, 248, 230, 0.35),
+    0 0 42px rgba(245, 208, 138, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+/* Classic subtle festive airmail ribbon trim on top & bottom of letter */
+.xmas-airmail-stripe {
+  background: repeating-linear-gradient(
+    -45deg,
+    #b91c1c 0px,
+    #b91c1c 11px,
+    #fffdf7 11px,
+    #fffdf7 17px,
+    #166534 17px,
+    #166534 28px,
+    #fffdf7 28px,
+    #fffdf7 34px
+  );
+}
+
+/* Soft ruled gold stationery lines for writing & reading letters */
+.xmas-ruled-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 30px,
+    rgba(161, 114, 52, 0.16) 30px,
+    rgba(161, 114, 52, 0.16) 31px
+  );
+  background-position: 0 4px;
+  line-height: 31px;
+}
+
+/* Festive Crimson & 24K Gold Wax-Seal Button */
+.btn-xmas-crimson {
+  position: relative;
+  background: linear-gradient(180deg, #dc2626 0%, #b91c1c 54%, #991b1b 100%);
+  color: #fffbeb;
+  border: 1px solid rgba(253, 224, 71, 0.72);
+  box-shadow:
+    0 10px 26px -4px rgba(185, 28, 28, 0.52),
+    0 0 18px -2px rgba(251, 191, 36, 0.25),
+    inset 0 1px 0 rgba(255, 241, 242, 0.42),
+    inset 0 -1px 0 rgba(69, 10, 10, 0.45);
+  transition:
+    transform 150ms var(--ease-out),
+    box-shadow 200ms var(--ease-out),
+    filter 180ms var(--ease-out);
+}
+
+.btn-xmas-crimson:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* ==================== IPHONE LIQUID GLASS — CHRISTMAS EDITION DOCK ==================== */
+
+/* True iOS Liquid Glass optical capsule with warm holiday refraction & specular rim */
+.iphone-xmas-glass-dock {
+  background:
+    radial-gradient(90% 120% at 50% 0%, rgba(255, 248, 228, 0.22) 0%, rgba(255, 240, 225, 0.04) 62%),
+    linear-gradient(
+      180deg,
+      rgba(255, 250, 242, 0.17) 0%,
+      rgba(255, 242, 232, 0.08) 46%,
+      rgba(24, 14, 24, 0.28) 100%
+    );
+  backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
+  -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
+  border: 1px solid rgba(255, 248, 235, 0.34);
+  box-shadow:
+    0 20px 48px -10px rgba(4, 6, 18, 0.68),
+    0 4px 16px rgba(15, 8, 18, 0.28),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.52),
+    inset 0 -1px 1px rgba(253, 212, 136, 0.2);
+}
+
+/* Matching iOS Liquid Glass circular control buttons inside the dock */
+.iphone-xmas-glass-btn {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 252, 245, 0.17) 0%,
+    rgba(255, 245, 235, 0.07) 100%
+  );
+  border: 1px solid rgba(255, 248, 235, 0.24);
+  color: #fff8eb;
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
+    0 2px 8px rgba(4, 6, 18, 0.22);
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+.iphone-xmas-glass-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+/* Synchronized Tinted Cranberry-Ruby Liquid Glass "Treo Điều Ước" CTA */
+.iphone-xmas-ruby-cta {
+  position: relative;
+  background:
+    radial-gradient(100% 110% at 50% 0%, rgba(255, 228, 230, 0.36) 0%, rgba(255, 255, 255, 0) 58%),
+    linear-gradient(
+      180deg,
+      rgba(235, 58, 72, 0.84) 0%,
+      rgba(190, 22, 46, 0.88) 54%,
+      rgba(142, 14, 34, 0.92) 100%
+    );
+  backdrop-filter: blur(18px) saturate(190%);
+  -webkit-backdrop-filter: blur(18px) saturate(190%);
+  color: #fffbeb;
+  border: 1px solid rgba(254, 243, 199, 0.65);
+  box-shadow:
+    0 10px 26px -4px rgba(185, 22, 44, 0.52),
+    0 0 20px -2px rgba(253, 212, 136, 0.26),
+    inset 0 1.5px 1px rgba(255, 250, 250, 0.62),
+    inset 0 -1px 1px rgba(84, 8, 22, 0.42);
+  transition:
+    transform 150ms var(--ease-out),
+    box-shadow 200ms var(--ease-out),
+    filter 180ms var(--ease-out);
+}
+
+.iphone-xmas-ruby-cta:active:not(:disabled) {
+  transform: scale(0.965);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .iphone-xmas-glass-btn:hover {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 252, 245, 0.28) 0%,
+      rgba(254, 226, 226, 0.14) 100%
+    );
+    border-color: rgba(254, 240, 199, 0.48);
+    box-shadow:
+      inset 0 1px 0.5px rgba(255, 255, 255, 0.55),
+      0 4px 14px rgba(251, 191, 36, 0.16);
+  }
+
+  .iphone-xmas-ruby-cta:hover:not(:disabled) {
+    filter: brightness(1.07);
+    box-shadow:
+      0 14px 32px -4px rgba(220, 38, 60, 0.62),
+      0 0 26px rgba(253, 224, 140, 0.36),
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.72);
+  }
+
+  .btn-xmas-crimson:hover:not(:disabled) {
+    filter: brightness(1.07);
+    box-shadow:
+      0 14px 32px -4px rgba(220, 38, 38, 0.62),
+      0 0 24px rgba(251, 191, 36, 0.34),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+
+  .santa-hat-trigger:hover .santa-hat-svg {
+    transform: rotate(-11deg) translateY(-1.5px) scale(1.04);
+  }
+}
+
+.santa-hat-svg {
+  transform: rotate(-16deg);
+  transition: transform 220ms var(--ease-out);
+  filter: drop-shadow(0 3px 5px rgba(15, 5, 5, 0.52));
+}
+
+@keyframes letterUnfold {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.94) rotate(-0.7deg);
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+    filter: blur(0px);
+  }
+}
+
+.animate-letter-unfold {
+  animation: letterUnfold 380ms var(--ease-drawer) both;
+}
+
+/* Collector's Edition Club Welcome Letter (warmer gold edge halo & celebratory unfold) */
+.xmas-club-letter-paper {
+  position: relative;
+  background:
+    radial-gradient(110% 75% at 50% 0%, rgba(255, 255, 255, 0.96) 0%, rgba(255, 250, 238, 0) 58%),
+    radial-gradient(75% 65% at 0% 100%, rgba(185, 28, 28, 0.06) 0%, transparent 60%),
+    radial-gradient(75% 65% at 100% 100%, rgba(217, 169, 98, 0.18) 0%, transparent 65%),
+    linear-gradient(166deg, #fffef9 0%, #fcf4e1 52%, #f4e2bf 100%);
+  color: #2b1a12;
+  border: 1px solid rgba(217, 169, 92, 0.72);
+  box-shadow:
+    0 40px 100px -14px rgba(2, 6, 23, 0.9),
+    0 0 0 1px rgba(255, 248, 225, 0.45),
+    0 0 58px rgba(245, 208, 138, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+@keyframes clubLetterEntrance {
+  0% {
+    opacity: 0;
+    transform: perspective(1200px) translateY(24px) scale(0.92) rotateX(6deg) rotate(-1deg);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) translateY(0) scale(1) rotateX(0deg) rotate(0deg);
+    filter: blur(0px);
+  }
+}
+
+.animate-club-letter-in {
+  animation: clubLetterEntrance 540ms var(--ease-drawer) both;
+}
+
+/* ==================== MATERIALIZE & STAGGER CHOREOGRAPHY ==================== */
+
+@keyframes materializeSurface {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(12px);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0px);
+  }
+}
+
+@keyframes materializeDrawerRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(24px, -50%, 0) scale(0.97);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, -50%, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes materializeSheetBottom {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes staggerRise {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-materialize {
+  animation: materializeSurface 420ms var(--ease-drawer) both;
+}
+
+.animate-card-3d {
+  animation: materializeSurface 440ms var(--ease-drawer) both;
+}
+
+.animate-stagger-1 {
+  animation: staggerRise 360ms var(--ease-out) 40ms both;
+}
+.animate-stagger-2 {
+  animation: staggerRise 360ms var(--ease-out) 90ms both;
+}
+.animate-stagger-3 {
+  animation: staggerRise 360ms var(--ease-out) 145ms both;
+}
+.animate-stagger-4 {
+  animation: staggerRise 360ms var(--ease-out) 195ms both;
+}
+
+/* Popover origin-aware scaling from bottom dock */
+.popover-from-dock {
+  transform-origin: bottom center;
+  animation: dockPopoverIn 220ms var(--ease-out) both;
+}
+
+@keyframes dockPopoverIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+/* Custom slim scrollbar */
+.cosmic-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.cosmic-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.cosmic-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+.cosmic-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 208, 138, 0.48);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Accessibility: Reduced Motion & Reduced Transparency (apple-design §14) */
+@media (prefers-reduced-motion: reduce) {
+  .animate-club-letter-in,
+  .animate-letter-unfold,
+  .animate-materialize,
+  .animate-card-3d,
+  .animate-stagger-1,
+  .animate-stagger-2,
+  .animate-stagger-3,
+  .animate-stagger-4,
+  .popover-from-dock,
+  .animate-float-slow,
+  .animate-pulse-glow,
+  .animate-spin-slow {
+    animation: none !important;
+    filter: none !important;
+    transform: none !important;
+  }
+  .tactile-press,
+  .btn-champagne-gold {
+    transition: opacity 150ms ease !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .iphone-xmas-glass-dock,
+  .iphone-xmas-glass-btn,
+  .liquid-glass-monolith,
+  .liquid-glass-dock,
+  .cosmic-glass,
+  .cosmic-glass-pill {
+    background: #0b1024 !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
