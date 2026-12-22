@@ -11,6 +11,7 @@ import { buildChiikawaFriends } from '../scene3d/buildChiikawaFriends';
 import { buildAAAHeroChristmasTree } from '../scene3d/buildHeroTree';
 import { buildAAAOrnamentMesh, setSharedOrnamentBumpMap } from '../scene3d/buildOrnaments';
 import { buildAAAWinterWorld } from '../scene3d/buildWinterWorld';
+import { buildWishSignboard } from '../scene3d/buildWishSignboard';
 import {
   createGlowSpriteTexture,
   createHolidayEnvironment,
@@ -28,10 +29,12 @@ interface ThreeChristmasSceneProps {
   highQualityEffects: boolean;
   interactive: boolean;
   onSelectWish: (wish: WishItem) => void;
+  onClickSignboard?: () => void;
 }
 
 interface HoverTooltip {
-  wish: WishItem;
+  wish?: WishItem;
+  isSignboard?: boolean;
   x: number;
   y: number;
 }
@@ -82,6 +85,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
   highQualityEffects,
   interactive,
   onSelectWish,
+  onClickSignboard,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [hoverInfo, setHoverInfo] = useState<HoverTooltip | null>(null);
@@ -91,6 +95,8 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
   const wishLookupRef = useRef<Map<string, WishItem>>(new Map());
   const onSelectRef = useRef(onSelectWish);
   onSelectRef.current = onSelectWish;
+  const onClickSignboardRef = useRef(onClickSignboard);
+  onClickSignboardRef.current = onClickSignboard;
   const interactiveRef = useRef(interactive);
   interactiveRef.current = interactive;
   const highQualityRef = useRef(highQualityEffects);
@@ -232,6 +238,9 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     const chiikawaFriends = buildChiikawaFriends(isMobile, snowDetailTex, requestShadowBake);
     scene.add(chiikawaFriends.group);
 
+    const wishSignboard = buildWishSignboard(glowSpriteTex, snowDetailTex);
+    scene.add(wishSignboard.group);
+
     const ornamentsGroup = new THREE.Group();
     scene.add(ornamentsGroup);
     ornamentsGroupRef.current = ornamentsGroup;
@@ -239,12 +248,13 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     // Bake static shadow map once everything synchronous is mounted
     requestShadowBake();
 
-    // ==================== 6. ULTRA-FAST FLAT RAYCASTING (HOVER & TAP ORNAMENTS) ====================
+    // ==================== 6. ULTRA-FAST FLAT RAYCASTING (HOVER & TAP ORNAMENTS + SIGNBOARD) ====================
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downX = 0;
     let downY = 0;
     let hoveredWishId: string | null = null;
+    let isHoveringSignboard = false;
     let lastHoverCheck = 0;
 
     const findWishFromObject = (obj: THREE.Object3D | null): string | null => {
@@ -267,8 +277,10 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     const handlePointerMove = (ev: PointerEvent) => {
       // Skip hover raycast completely on touch pointers (mobile) & throttle to 30Hz on desktop!
       if (ev.pointerType !== 'mouse' || !interactiveRef.current) {
-        if (hoveredWishId !== null) {
+        if (hoveredWishId !== null || isHoveringSignboard) {
           hoveredWishId = null;
+          isHoveringSignboard = false;
+          wishSignboard.setHovered(false);
           setHoverInfo(null);
         }
         return;
@@ -289,13 +301,30 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         const found = wId ? wishLookupRef.current.get(wId) : undefined;
         if (found) {
           hoveredWishId = found.id;
+          if (isHoveringSignboard) {
+            isHoveringSignboard = false;
+            wishSignboard.setHovered(false);
+          }
           renderer.domElement.style.cursor = 'pointer';
           setHoverInfo({ wish: found, x: ev.clientX, y: ev.clientY });
           return;
         }
       }
-      if (hoveredWishId !== null) {
+
+      const signHits = raycaster.intersectObject(wishSignboard.hitTarget, false);
+      if (signHits.length > 0) {
         hoveredWishId = null;
+        isHoveringSignboard = true;
+        wishSignboard.setHovered(true);
+        renderer.domElement.style.cursor = 'pointer';
+        setHoverInfo({ isSignboard: true, x: ev.clientX, y: ev.clientY });
+        return;
+      }
+
+      if (hoveredWishId !== null || isHoveringSignboard) {
+        hoveredWishId = null;
+        isHoveringSignboard = false;
+        wishSignboard.setHovered(false);
         renderer.domElement.style.cursor = 'grab';
         setHoverInfo(null);
       }
@@ -318,7 +347,14 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         if (found) {
           soundEngine.playOrnamentSelectSfx();
           onSelectRef.current(found);
+          return;
         }
+      }
+
+      const signHits = raycaster.intersectObject(wishSignboard.hitTarget, false);
+      if (signHits.length > 0) {
+        soundEngine.playOrnamentSelectSfx();
+        onClickSignboardRef.current?.();
       }
     };
 
@@ -352,6 +388,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
       winterWorld.update(elapsed);
       heroTree.update(elapsed);
       chiikawaFriends.update(elapsed);
+      wishSignboard.update(elapsed);
 
       const { dept, q } = filterRef.current;
       const selId = selectedIdRef.current;
@@ -460,6 +497,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
       shadowNeedsUpdateRef.current = null;
       controls.dispose();
       chiikawaFriends.dispose();
+      wishSignboard.dispose();
       envTexture.dispose();
       glowSpriteTex.dispose();
       snowDetailTex.dispose();
@@ -567,25 +605,45 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         <div
           className="fixed pointer-events-none z-30 px-3.5 py-2 rounded-2xl liquid-glass-dock text-xs text-slate-100 transition-opacity duration-150 hidden sm:block"
           style={{
-            left: Math.min(hoverInfo.x + 14, window.innerWidth - 235),
+            left: Math.min(hoverInfo.x + 14, window.innerWidth - 245),
             top: Math.max(hoverInfo.y - 48, 14),
           }}
         >
-          <div className="flex items-center gap-2">
-            <span
-              className="w-2 h-2 rounded-full shrink-0"
-              style={{
-                backgroundColor: COLOR_THEMES[hoverInfo.wish.color_theme]?.hex || '#FBBF24',
-                boxShadow: `0 0 8px ${COLOR_THEMES[hoverInfo.wish.color_theme]?.hex || '#FBBF24'}`,
-              }}
-            />
-            <span className="font-semibold text-white truncate max-w-[185px]">
-              {hoverInfo.wish.is_anonymous ? 'Ngôi sao ẩn danh' : hoverInfo.wish.author_name}
-            </span>
-          </div>
-          <div className="text-[11px] text-slate-300/90 mt-0.5 pl-4">
-            Chạm để mở lá thư Giáng sinh
-          </div>
+          {hoverInfo.isSignboard ? (
+            <>
+              <div className="flex items-center gap-2">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{
+                    backgroundColor: '#FBBF24',
+                    boxShadow: '0 0 8px #FBBF24',
+                  }}
+                />
+                <span className="font-semibold text-amber-100">Để lại lời nhắn ở đây:</span>
+              </div>
+              <div className="text-[11px] text-slate-300/90 mt-0.5 pl-4">
+                Chạm bảng gỗ để viết điều ước lên cây thông 5SS
+              </div>
+            </>
+          ) : hoverInfo.wish ? (
+            <>
+              <div className="flex items-center gap-2">
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{
+                    backgroundColor: COLOR_THEMES[hoverInfo.wish.color_theme]?.hex || '#FBBF24',
+                    boxShadow: `0 0 8px ${COLOR_THEMES[hoverInfo.wish.color_theme]?.hex || '#FBBF24'}`,
+                  }}
+                />
+                <span className="font-semibold text-white truncate max-w-[185px]">
+                  {hoverInfo.wish.is_anonymous ? 'Ngôi sao ẩn danh' : hoverInfo.wish.author_name}
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-300/90 mt-0.5 pl-4">
+                Chạm để mở lá thư Giáng sinh
+              </div>
+            </>
+          ) : null}
         </div>
       )}
     </div>

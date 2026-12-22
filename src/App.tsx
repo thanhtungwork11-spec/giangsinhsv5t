@@ -175,6 +175,7 @@ export const App: React.FC = () => {
         highQualityEffects={highQualityEffects}
         interactive={stage === 'tree' && !isCreateModalOpen && !selectedWishId}
         onSelectWish={(w) => setSelectedWishId(w.id)}
+        onClickSignboard={() => setIsCreateModalOpen(true)}
       />
 
       {/* Rainbow Stardust Mouse Cursor Trail */}

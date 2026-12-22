@@ -369,14 +369,14 @@ export function buildChiikawaFriends(
 
       // ==================== CURATED STORYTELLING PLACEMENTS ====================
       // A. HERO TRIO AT THE CHRISTMAS TREE (Exactly 3 protagonists framing the tree cleanly!)
-      // 1. Chiikawa — Front-right of the circular stone tree plaza
+      // 1. Chiikawa — Front-right of the circular stone tree plaza, cheerfully beside the wooden wish signboard!
       spawnCharacter({
         id: 'chiikawa',
-        x: 2.52,
+        x: 2.18,
         y: BASE_Y + 0.05,
-        z: 2.95,
+        z: 3.18,
         height: 0.96,
-        rotY: -0.32,
+        rotY: -0.28,
         hatColor: 0xdc2626,
         scarfColor: 0xbe123c,
         phase: 0.2,
@@ -422,12 +422,12 @@ export function buildChiikawaFriends(
       });
 
       // B. SCATTERED VILLAGE DISCOVERIES (Spread naturally around the surrounding snowy village!)
-      // 4. Right-Side Snowman Companion (Usagi standing spaciously beside the snowman & right lantern)
+      // 4. Right-Side Snowman Companion (Usagi standing spaciously beside the relocated Snowman)
       spawnCharacter({
         id: 'usagi',
-        x: 5.75,
-        y: getWinterTerrainHeightAt(5.75, 1.05) + 0.02,
-        z: 1.05,
+        x: 6.35,
+        y: getWinterTerrainHeightAt(6.35, 0.65) + 0.02,
+        z: 0.65,
         height: 1.12,
         rotY: -0.82,
         hatColor: 0xdc2626,

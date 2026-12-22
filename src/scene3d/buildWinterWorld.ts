@@ -838,7 +838,7 @@ export function buildAAAWinterWorld(
   handLantern.position.set(0.7, 1.12, 0.1);
 
   snowman.add(smBase, smTorso, smHead, hatGroup, scarfRing, scarfTail, carrot, eye1, eye2, armL, armR, handLantern);
-  snowman.position.set(4.35, BASE_Y, 1.9);
+  snowman.position.set(5.25, getWinterTerrainHeightAt(5.25, 1.55), 1.55);
   snowman.rotation.y = -0.58;
   staticVillageGroup.add(snowman);
 
