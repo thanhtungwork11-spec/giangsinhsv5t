@@ -142,21 +142,22 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     const height = container.clientHeight || window.innerHeight;
     const isMobile = width < 768;
     const isPortrait = width / Math.max(1, height) < 0.78;
-    // Smart DPR cap: 1.25 on mobile & 1.5 on desktop slashes fragment fill-rate by ~50% while staying razor sharp!
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
+    // Crisp Retina clarity on modern phones (up to 2x DPR, with adaptive FPS governor below for older devices!)
+    const maxDpr = isMobile ? 2.0 : 1.75;
+    let activeDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 
-    // ==================== 1. RENDERER, FROZEN SHADOWS & HDR IBL ====================
+    // ==================== 1. RENDERER, SOFT FROZEN SHADOWS & HDR IBL ====================
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(dpr);
+    renderer.setPixelRatio(activeDpr);
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.99;
+    renderer.toneMappingExposure = 1.01;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFShadowMap;
-    // Freeze static shadow map after initial bake (massive ~40% GPU savings, identical shadow quality!)
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Freeze static shadow map after initial bake -> cinema-grade 1536px soft shadows at 0 per-frame shadow cost!
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = true;
     container.appendChild(renderer.domElement);
@@ -167,25 +168,38 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     shadowNeedsUpdateRef.current = requestShadowBake;
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x060d24, 0.012);
+    scene.fog = new THREE.FogExp2(0x060d24, 0.0115);
 
     const envTexture = createHolidayEnvironment(renderer);
     scene.environment = envTexture;
-    scene.environmentIntensity = 0.84;
+    scene.environmentIntensity = 0.88;
 
-    // Portrait-aware camera framing so entire Tree + full Chiikawa/Hachiware/Usagi Trio + Aurora fit cleanly on iPhone/Android!
-    const camera = new THREE.PerspectiveCamera(isPortrait ? 55 : 45, width / height, 0.1, 200);
-    camera.position.set(0, isPortrait ? 1.85 : 1.55, isPortrait ? 19.0 : 14.2);
+    // Portrait-aware cinematic camera framing: crisp close scale showing full Tree, Signpost, Chiikawa Trio & Aurora!
+    const camera = new THREE.PerspectiveCamera(isPortrait ? 53 : 45, width / height, 0.1, 200);
+    camera.position.set(0, isPortrait ? 1.78 : 1.55, isPortrait ? 18.2 : 14.2);
 
-    // ==================== 2. LEAN HDR POSTPROCESSING (Half-Res Bloom -> OutputPass, zero heavy 3-pass SMAA!) ====================
-    const composer = new EffectComposer(renderer);
+    // ==================== 2. HARDWARE WEBGL2 4x MSAA + HALF-RES BLOOM POSTPROCESSING ====================
+    // Multisampled HalfFloat RenderTarget eliminates staircase aliasing inside EffectComposer on phones & desktop!
+    const composerTarget = renderer.capabilities.isWebGL2
+      ? new THREE.WebGLRenderTarget(
+          Math.max(1, Math.floor(width * activeDpr)),
+          Math.max(1, Math.floor(height * activeDpr)),
+          {
+            type: THREE.HalfFloatType,
+            samples: 4,
+          }
+        )
+      : undefined;
+    const composer = new EffectComposer(renderer, composerTarget);
+    composer.setPixelRatio(activeDpr);
+    composer.setSize(width, height);
     composer.addPass(new RenderPass(scene, camera));
 
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(Math.max(1, Math.floor(width * 0.5)), Math.max(1, Math.floor(height * 0.5))),
-      isMobile ? 0.34 : 0.42,
-      0.35,
-      1.02
+      isMobile ? 0.4 : 0.42,
+      0.36,
+      1.0
     );
     composer.addPass(bloomPass);
     composer.addPass(new OutputPass());
@@ -212,7 +226,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     moonDirLight.position.set(15, 21, -16);
     moonDirLight.target.position.set(0, 0, 0);
     moonDirLight.castShadow = true;
-    const shadowRes = isMobile ? 1024 : 1536;
+    const shadowRes = 1536;
     moonDirLight.shadow.mapSize.set(shadowRes, shadowRes);
     const sCam = moonDirLight.shadow.camera;
     // Tight shadow frustum around plaza, chalets & tree -> sharper shadows with smaller map!
@@ -414,15 +428,39 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     let prevCamVelAz = 0;
     let prevCamVelPol = 0;
 
+    // Lightweight adaptive DPR safety governor for low-end mobile GPUs (keeps flagships locked at 2.0x Retina!)
+    let perfSamples = 0;
+    let perfAccumMs = 0;
+    let hasAdaptedDown = false;
+
     const animate = () => {
       if (!isTabVisible) {
         rafId = 0;
         return;
       }
       rafId = window.requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.033);
+      const rawDt = clock.getDelta();
+      const dt = Math.min(rawDt, 0.033);
       const safeDt = Math.max(dt, 0.004);
       const elapsed = clock.getElapsedTime();
+
+      if (isMobile && !hasAdaptedDown && activeDpr > 1.5 && elapsed > 1.5) {
+        perfAccumMs += Math.min(rawDt * 1000, 120);
+        perfSamples++;
+        if (perfSamples >= 45) {
+          const avgFrameMs = perfAccumMs / perfSamples;
+          if (avgFrameMs > 30) {
+            // Gracefully step DPR down to 1.5x only on struggling budget GPUs
+            activeDpr = 1.5;
+            const cw = container.clientWidth || window.innerWidth;
+            const ch = container.clientHeight || window.innerHeight;
+            renderer.setPixelRatio(activeDpr);
+            composer.setPixelRatio(activeDpr);
+            composer.setSize(cw, ch);
+          }
+          hasAdaptedDown = true;
+        }
+      }
 
       winterWorld.update(elapsed);
       heroTree.update(elapsed);
@@ -584,17 +622,19 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
       const portraitNow = w / Math.max(1, h) < 0.78;
-      camera.fov = portraitNow ? 55 : 45;
+      camera.fov = portraitNow ? 53 : 45;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
 
       controls.target.y = portraitNow ? 0.45 : 0.72;
-      controls.minDistance = portraitNow ? 8.2 : 6.2;
-      controls.maxDistance = portraitNow ? 23.5 : 19.5;
+      controls.minDistance = portraitNow ? 7.8 : 6.2;
+      controls.maxDistance = portraitNow ? 22.5 : 19.5;
 
-      const newDpr = Math.min(window.devicePixelRatio || 1, w < 768 ? 1.25 : 1.5);
-      renderer.setPixelRatio(newDpr);
+      const capDpr = w < 768 ? (hasAdaptedDown ? 1.5 : 2.0) : 1.75;
+      activeDpr = Math.min(window.devicePixelRatio || 1, capDpr);
+      renderer.setPixelRatio(activeDpr);
       renderer.setSize(w, h);
+      composer.setPixelRatio(activeDpr);
       composer.setSize(w, h);
       bloomPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
     };
@@ -612,6 +652,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
       controls.dispose();
       chiikawaFriends.dispose();
       wishSignboard.dispose();
+      composerTarget?.dispose();
       envTexture.dispose();
       glowSpriteTex.dispose();
       snowDetailTex.dispose();

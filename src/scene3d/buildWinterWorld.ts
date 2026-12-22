@@ -434,9 +434,7 @@ export function buildAAAWinterWorld(
 
   group.add(buildAuroraCurtain(-44, 13.5, 96, 17, 0.0, 0.88));
   group.add(buildAuroraCurtain(-37, 11.8, 82, 14, 2.1, 0.72));
-  if (!isMobile) {
-    group.add(buildAuroraCurtain(-52, 16.5, 110, 19, 4.2, 0.58));
-  }
+  group.add(buildAuroraCurtain(-52, 16.5, 110, 19, 4.2, 0.58));
 
   // Cratered Winter Full Moon framed visibly in the upper-right sky above the mountain peaks
   const moonTex = createMoonTexture();
@@ -460,8 +458,8 @@ export function buildAAAWinterWorld(
   moonGroup.add(moonSphere, moonAura);
   group.add(moonGroup);
 
-  // Realistic Color-Temperature Starfield
-  const starCount = isMobile ? 650 : 1400;
+  // Realistic Color-Temperature Starfield (full starry sky on both Mobile & Desktop!)
+  const starCount = isMobile ? 1200 : 1400;
   const starPos = new Float32Array(starCount * 3);
   const starCol = new Float32Array(starCount * 3);
   const starTemps = [
@@ -502,7 +500,7 @@ export function buildAAAWinterWorld(
   group.add(starPoints);
 
   // ==================== 2. FBM SCULPTED SNOW TERRAIN, ALPINE PEAKS & FROZEN ICE POND ====================
-  const segs = isMobile ? 88 : 128;
+  const segs = isMobile ? 116 : 128;
   const terrainGeom = new THREE.PlaneGeometry(136, 136, segs, segs);
   terrainGeom.rotateX(-Math.PI / 2);
 
@@ -951,7 +949,7 @@ export function buildAAAWinterWorld(
     return fSeed / 4294967296;
   };
 
-  const forestTargetCount = isMobile ? 140 : 260;
+  const forestTargetCount = isMobile ? 220 : 260;
   for (let i = 0; i < forestTargetCount * 3 && forestSpots.length < forestTargetCount; i++) {
     const ang = fRand() * Math.PI * 2;
     const dist = 13.5 + fRand() * 16.5;
@@ -982,11 +980,11 @@ export function buildAAAWinterWorld(
   const snowUniforms = {
     uTime: { value: 0 },
     uAtlas: { value: snowflakeAtlasTex },
-    uPixelRatio: { value: Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 1.5) },
+    uPixelRatio: { value: Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 2.0) },
   };
 
   // Multi-depth authentic winter snowfall: fine distant powder + tumbling hexagonal dendrites + fluttering puffs!
-  const totalSnowCount = isMobile ? 420 : 820;
+  const totalSnowCount = isMobile ? 700 : 820;
   const sPos = new Float32Array(totalSnowCount * 3);
   const sMeta = new Float32Array(totalSnowCount * 4); // x: fallSpeed, y: flutterAmp, z: pointSize, w: baseOpacity
   const sSpin = new Float32Array(totalSnowCount * 4); // x: atlasIndex (0..3), y: rotSpeed, z: initPhase, w: windDrift
@@ -1116,7 +1114,7 @@ export function buildAAAWinterWorld(
   group.add(gpuSnowPoints);
 
   // Subtle Ground Snow-Diamond Micro-Glints (pinpoint ice crystals twinkling on the fresh snowbanks!)
-  const glintCount = isMobile ? 90 : 180;
+  const glintCount = isMobile ? 160 : 180;
   const gPos = new Float32Array(glintCount * 3);
   const gPhase = new Float32Array(glintCount);
   for (let i = 0; i < glintCount; i++) {

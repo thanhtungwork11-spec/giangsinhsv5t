@@ -137,7 +137,7 @@ function createMiniStarWand(): THREE.Group {
  * around the 3D Hero Christmas Tree & Nordic Winter Village!
  */
 export function buildChiikawaFriends(
-  isMobile: boolean,
+  _isMobile: boolean,
   snowBumpTex?: THREE.Texture,
   onLoaded?: () => void
 ): ChiikawaFriendsController {
@@ -491,40 +491,38 @@ export function buildChiikawaFriends(
         swaySpeed: 1.8,
       });
 
-      // 8 & 9. Rear Village Market String-Light Explorers (360° orbit discovery!)
-      if (!isMobile) {
-        spawnCharacter({
-          id: 'hachiware',
-          x: -3.25,
-          y: getWinterTerrainHeightAt(-3.25, -7.15) + 0.02,
-          z: -7.15,
-          height: 0.94,
-          rotY: 0.25,
-          hatColor: 0xd97706,
-          scarfColor: 0xbe123c,
-          phase: 5.1,
-          hopAmp: 0.055,
-          hopSpeed: 2.9,
-          swayAmp: 0.085,
-          swaySpeed: 2.0,
-        });
+      // 8 & 9. Rear Village Market String-Light Explorers (360° orbit discovery on both Desktop & Mobile!)
+      spawnCharacter({
+        id: 'hachiware',
+        x: -3.25,
+        y: getWinterTerrainHeightAt(-3.25, -7.15) + 0.02,
+        z: -7.15,
+        height: 0.94,
+        rotY: 0.25,
+        hatColor: 0xd97706,
+        scarfColor: 0xbe123c,
+        phase: 5.1,
+        hopAmp: 0.055,
+        hopSpeed: 2.9,
+        swayAmp: 0.085,
+        swaySpeed: 2.0,
+      });
 
-        spawnCharacter({
-          id: 'usagi',
-          x: 3.65,
-          y: getWinterTerrainHeightAt(3.65, -7.45) + 0.02,
-          z: -7.45,
-          height: 1.14,
-          rotY: -0.35,
-          hatColor: 0x059669,
-          scarfColor: 0xd97706,
-          phase: 1.9,
-          hopAmp: 0.085,
-          hopSpeed: 3.2,
-          swayAmp: 0.09,
-          swaySpeed: 2.1,
-        });
-      }
+      spawnCharacter({
+        id: 'usagi',
+        x: 3.65,
+        y: getWinterTerrainHeightAt(3.65, -7.45) + 0.02,
+        z: -7.45,
+        height: 1.14,
+        rotY: -0.35,
+        hatColor: 0x059669,
+        scarfColor: 0xd97706,
+        phase: 1.9,
+        hopAmp: 0.085,
+        hopSpeed: 3.2,
+        swayAmp: 0.09,
+        swaySpeed: 2.1,
+      });
 
       // Notify scene so frozen shadow map updates once cleanly with all Chiikawa shadows!
       onLoaded?.();

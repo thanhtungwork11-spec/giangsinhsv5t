@@ -143,7 +143,7 @@ export function buildAAAHeroChristmasTree(
     metalness: 0.04,
   });
 
-  const tierCount = isMobile ? 15 : 19;
+  const tierCount = isMobile ? 18 : 19;
   // Pre-compute all branch transforms & real physical branch tip anchors for hanging wish ornaments!
   const boughTransforms: Array<{ mat: THREE.Matrix4; col: THREE.Color }> = [];
   const fillerTransforms: Array<{ mat: THREE.Matrix4; col: THREE.Color }> = [];
@@ -174,14 +174,14 @@ export function buildAAAHeroChristmasTree(
     const t = tier / (tierCount - 1); // 0 bottom -> 1 top
     const y = -2.85 + t * 6.95;
     const maxRadius = (1 - Math.pow(t, 0.94)) * 2.75 + 0.12;
-    const branchesInTier = Math.max(7, Math.round((isMobile ? 20 : 28) * (1 - t * 0.72)));
+    const branchesInTier = Math.max(8, Math.round((isMobile ? 25 : 28) * (1 - t * 0.72)));
 
-    // Sub-layers per tier: inner filler + mid bough + outer frosted tip
+    // Sub-layers per tier: full lush inner filler + mid bough + outer frosted tip on mobile & desktop!
     for (let b = 0; b < branchesInTier; b++) {
       const baseAngle = (b / branchesInTier) * Math.PI * 2 + tier * 0.618 * Math.PI;
 
       for (let depthLayer = 0; depthLayer < 3; depthLayer++) {
-        if (isMobile && depthLayer === 0 && b % 2 === 0) continue;
+        if (isMobile && depthLayer === 0 && b % 4 === 0) continue;
         const dFrac = depthLayer / 2; // 0 inner -> 1 outer tip
         const r = maxRadius * (0.28 + dFrac * 0.54) + (rand() - 0.5) * 0.1;
         const ang = baseAngle + (rand() - 0.5) * 0.22;
@@ -316,13 +316,13 @@ export function buildAAAHeroChristmasTree(
 
   const garlandCurve = new THREE.CatmullRomCurve3(garlandPoints);
   const cordMesh = new THREE.Mesh(
-    new THREE.TubeGeometry(garlandCurve, isMobile ? 240 : 420, 0.012, 6, false),
+    new THREE.TubeGeometry(garlandCurve, isMobile ? 340 : 420, 0.012, 6, false),
     cordMat
   );
   group.add(cordMesh);
 
   // Physical miniature fairy bulbs + soft additive twinkle halos along the catenary cord
-  const bulbCount = isMobile ? 220 : 360;
+  const bulbCount = isMobile ? 320 : 360;
   const bulbGeom = new THREE.CapsuleGeometry(0.026, 0.032, 4, 8);
   //MeshBasicMaterial with HDR > 1.0 linear colors so ONLY the fairy bulbs trigger crisp UnrealBloomPass!
   const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
