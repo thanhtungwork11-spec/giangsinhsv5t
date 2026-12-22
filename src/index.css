@@ -434,38 +434,48 @@
   animation: clubLetterEntrance 540ms var(--ease-drawer) both;
 }
 
-/* ==================== 3D SEALED CHRISTMAS ENVELOPE ==================== */
+/* ==================== 3D INTERACTIVE ROYAL CRIMSON-GOLD ENVELOPE ==================== */
 
 .envelope-3d-scene {
-  perspective: 1450px;
+  perspective: 1400px;
+  perspective-origin: 50% 48%;
 }
 
-.envelope-3d-body {
+.envelope-3d-rig {
   position: relative;
   transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.envelope-3d-velvet {
   background:
-    radial-gradient(120% 90% at 50% 0%, rgba(255, 255, 255, 0.85) 0%, rgba(255, 249, 236, 0) 60%),
-    linear-gradient(162deg, #fffdf7 0%, #f9edd6 54%, #edd9b4 100%);
-  border: 1px solid rgba(212, 162, 86, 0.72);
+    radial-gradient(125% 95% at 30% 10%, rgba(196, 38, 60, 0.42) 0%, rgba(127, 19, 31, 0) 58%),
+    radial-gradient(90% 80% at 85% 90%, rgba(45, 4, 12, 0.55) 0%, transparent 65%),
+    linear-gradient(150deg, #981b2a 0%, #6f101d 48%, #470812 100%);
+  border: 1.5px solid rgba(251, 215, 138, 0.65);
   box-shadow:
-    0 38px 90px -14px rgba(2, 6, 23, 0.88),
-    0 12px 28px -8px rgba(42, 18, 8, 0.45),
-    0 0 55px rgba(245, 208, 138, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96),
-    inset 0 -2px 6px rgba(158, 108, 44, 0.16);
+    0 42px 95px -16px rgba(2, 6, 23, 0.92),
+    0 16px 36px -8px rgba(42, 6, 14, 0.65),
+    0 0 65px rgba(245, 198, 108, 0.18),
+    inset 0 1px 0 rgba(255, 235, 195, 0.45),
+    inset 0 -2px 8px rgba(32, 3, 8, 0.65);
+}
+
+.envelope-gilded-edge {
+  background: linear-gradient(90deg, #b47b2a 0%, #fde68a 45%, #d49638 72%, #8a5614 100%);
 }
 
 .envelope-flap-pivot {
   transform-origin: top center;
   transform-style: preserve-3d;
-  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .envelope-flap-open {
-  transform: rotateX(176deg);
+  transform: translateZ(4.2px) rotateX(182deg) !important;
 }
 
-.envelope-flap-face {
+.envelope-face-hidden {
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
 }
@@ -487,17 +497,17 @@
 
 @keyframes waxPulseHalo {
   0%, 100% {
-    transform: scale(0.96);
-    opacity: 0.45;
+    transform: scale(0.95);
+    opacity: 0.48;
   }
   50% {
-    transform: scale(1.12);
-    opacity: 0.82;
+    transform: scale(1.14);
+    opacity: 0.88;
   }
 }
 
 .animate-envelope-float {
-  animation: envelopeFloat 4.4s ease-in-out infinite;
+  animation: envelopeFloat 4.6s ease-in-out infinite;
 }
 
 .animate-wax-halo {
