@@ -2,8 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { soundEngine } from '../lib/soundEngine';
 import {
+  ChibiStarSantaMascot,
   ChristmasPostageStamp,
   HollyCornerSprig,
+  PineGarlandCorner,
+  SnowflakeFiligree,
+  TwinJingleBells,
   WaxSeal5SS,
 } from './ChristmasLetterDecor';
 
@@ -14,11 +18,13 @@ interface SealedEnvelope3DProps {
 type EnvelopePhase = 'sealed' | 'aligning' | 'opening' | 'emerging';
 
 /**
- * Interactive 360-degree 3D Royal Velvet-Crimson & 24K Gold-Foil Sealed Christmas Envelope.
- * - Starts tilted at an artistic sculptural 3D angle (rotateX 11deg, rotateY -18deg, rotateZ -3deg)
- * - Users can grab & freely spin/inspect BOTH front & back in full 3D with smooth inertial damping
- * - Clicking/tapping smoothly aligns the envelope, breaks the 5SS wax seal, swings open the 3D
- *   gold-lined top flap, and physically slides the bright cream Christmas Letter UP out of the pocket!
+ * Interactive 360-degree 3D Ultra-Festive Christmas Sealed Envelope for CLB Sinh Viên 5 Tốt UET.
+ * - Starts naturally tilted in 3D (rotateX 11deg, rotateY -19deg, rotateZ -3.2deg)
+ * - Full 360° pointer drag rotation with silky Apple-style inertia to inspect both front & back
+ * - Adorned with candy-cane festive airmail trim, snow-frosted velvet, emerald-gold gift cross-ribbons,
+ *   lush pine garlands with miniature baubles & fairy lights, twin golden jingle bells, and 5SS wax seal
+ * - Tapping breaks the wax seal, opens the gold-lined 3D flap, and physically slides the Cosmic UET × 5SS
+ *   Christmas Letter UP out of the envelope pocket!
  */
 export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) => {
   const [phase, setPhase] = useState<EnvelopePhase>('sealed');
@@ -30,15 +36,12 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
 
   // Physics rotation state (degrees) — starts naturally angled in 3D!
   const rotState = useRef({
-    // Current presentation rotation
     rx: 11,
     ry: -19,
     rz: -3.2,
-    // Target rotation driven by drag / idle sway / open-alignment
     targetRx: 11,
     targetRy: -19,
     targetRz: -3.2,
-    // Drag angular velocity for smooth Apple-style inertia after release
     velX: 0,
     velY: 0,
     dragging: false,
@@ -67,14 +70,12 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
       const elapsed = (now - startTime) * 0.001;
 
       if (!st.lockedForOpen && !st.dragging) {
-        // Apply silky momentum decay after user flicks the envelope
         if (Math.abs(st.velY) > 0.02 || Math.abs(st.velX) > 0.02) {
           st.targetRy += st.velY;
           st.targetRx = Math.max(-55, Math.min(55, st.targetRx + st.velX));
           st.velY *= 0.92;
           st.velX *= 0.92;
         } else if (!st.hasUserDragged && !reducedMotion) {
-          // Gentle alive sculptural 3D showcase breathing at the tilted entrance pose
           st.targetRx = 11 + Math.sin(elapsed * 0.85) * 3.0;
           st.targetRy = -19 + Math.sin(elapsed * 0.58) * 6.5;
           st.targetRz = -3.2 + Math.cos(elapsed * 0.72) * 1.1;
@@ -92,13 +93,12 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
         )}deg) rotateZ(${st.rz.toFixed(2)}deg)`;
       }
 
-      // Reactive golden light reflection sweeping across the velvet foil as you rotate in 3D!
       if (sheenRef.current) {
         const spotX = 50 + Math.sin((st.ry * Math.PI) / 180) * 48;
         const spotY = 38 - Math.sin((st.rx * Math.PI) / 180) * 42;
         sheenRef.current.style.background = `radial-gradient(360px circle at ${spotX.toFixed(
           1
-        )}% ${spotY.toFixed(1)}%, rgba(255, 240, 198, 0.28), rgba(255, 240, 198, 0) 64%)`;
+        )}% ${spotY.toFixed(1)}%, rgba(255, 244, 212, 0.3), rgba(255, 240, 198, 0) 64%)`;
       }
     };
 
@@ -110,7 +110,7 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
     if (openedRef.current) return;
     openedRef.current = true;
 
-    // Start uploaded MP3 & festive chime immediately inside user click gesture!
+    // Start uploaded MP3 & festive chime immediately inside user gesture!
     soundEngine.playGiftUnwrapSfx();
     void soundEngine.startHolidayMusic();
 
@@ -126,32 +126,26 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
     st.lockedForOpen = true;
     st.velX = 0;
     st.velY = 0;
-    // Rotate smoothly to the nearest front-facing multiple of 360deg so the flap faces the viewer cleanly!
     const nearestFrontY = Math.round(st.ry / 360) * 360;
     st.targetRx = 7;
     st.targetRy = nearestFrontY;
     st.targetRz = 0;
 
-    // Phase 1: Straighten to face viewer & lift wax seal
     setPhase('aligning');
 
-    // Phase 2: Swing open 3D gold-lined top flap
     window.setTimeout(() => {
       setPhase('opening');
     }, 210);
 
-    // Phase 3: Physically pull the bright cream Christmas letter UP & OUT of the burgundy envelope pocket!
     window.setTimeout(() => {
       setPhase('emerging');
     }, 560);
 
-    // Phase 4: Seamless handoff into the full readable ClubWelcomeLetter
     window.setTimeout(() => {
       onOpened();
     }, 1180);
   };
 
-  // Pointer drag-to-rotate 360° in 3D + crisp tap-to-open disambiguation
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (openedRef.current) return;
     const st = rotState.current;
@@ -201,7 +195,6 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
 
-    // Crisp tap (<= 9px pointer travel) -> break the 5SS wax seal & open the envelope!
     if (st.totalMove <= 9) {
       triggerOpenSequence();
     }
@@ -216,14 +209,14 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
       className="fixed inset-0 z-30 flex flex-col items-center justify-center p-4 sm:p-6 select-none overflow-hidden"
       style={{
         background:
-          'radial-gradient(circle at 50% 48%, rgba(4, 8, 22, 0.22) 0%, rgba(2, 5, 16, 0.72) 100%)',
+          'radial-gradient(circle at 50% 48%, rgba(4, 10, 26, 0.22) 0%, rgba(2, 5, 16, 0.72) 100%)',
         backdropFilter: 'blur(2px)',
         WebkitBackdropFilter: 'blur(2px)',
         paddingBottom: 'max(20px, env(safe-area-inset-bottom))',
         paddingTop: 'max(20px, env(safe-area-inset-top))',
       }}
     >
-      {/* Subtle ceremonial title above the floating 3D envelope */}
+      {/* Subtle festive ceremonial title above the floating 3D Christmas envelope */}
       <div
         className="mb-8 sm:mb-10 text-center transition-all duration-300 pointer-events-none"
         style={{
@@ -231,29 +224,29 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
           transform: phase === 'sealed' ? 'translateY(0)' : 'translateY(-12px)',
         }}
       >
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full iphone-xmas-glass-dock text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.24em] text-amber-100/95">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full iphone-xmas-glass-dock text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.22em] text-amber-100/95">
           <Sparkles className="w-3 h-3 text-amber-300" />
-          <span>CLB Sinh Viên 5 Tốt UET • Noel 2026</span>
+          <span>VNU – UET • CLB Sinh Viên 5 Tốt</span>
         </div>
         <h1 className="display-editorial mt-2.5 text-[28px] sm:text-[38px] text-white drop-shadow-[0_4px_22px_rgba(2,6,23,0.9)]">
-          <span className="italic font-normal text-amber-50/95">Thư Giáng Sinh </span>
+          <span className="italic font-normal text-amber-50/95">Thiệp Giáng Sinh </span>
           <span className="font-bold champagne-foil-text">Niêm Phong</span>
         </h1>
       </div>
 
-      {/* 360° INTERACTIVE 3D ENVELOPE STAGE */}
+      {/* 360° INTERACTIVE 3D CHRISTMAS ENVELOPE STAGE */}
       <div
-        className={`envelope-3d-scene relative w-[min(88vw,450px)] aspect-[1.48/1] ${
+        className={`envelope-3d-scene relative w-[min(88vw,456px)] aspect-[1.48/1] ${
           phase === 'sealed' && !isDragging ? 'animate-envelope-float' : ''
         }`}
       >
-        {/* Warm candlelight & crimson luxury halo behind the envelope */}
+        {/* Warm festive crimson, evergreen & candlelight halo behind the 3D envelope */}
         <div
-          className="pointer-events-none absolute -inset-8 rounded-full blur-3xl transition-opacity duration-500"
+          className="pointer-events-none absolute -inset-10 rounded-full blur-3xl transition-opacity duration-500"
           style={{
             background:
-              'radial-gradient(circle, rgba(251, 198, 108, 0.32) 0%, rgba(185, 28, 44, 0.22) 48%, rgba(0,0,0,0) 74%)',
-            opacity: isEmerging ? 0.1 : 0.92,
+              'radial-gradient(circle, rgba(251, 200, 110, 0.36) 0%, rgba(200, 32, 48, 0.25) 45%, rgba(22, 101, 52, 0.16) 68%, rgba(0,0,0,0) 80%)',
+            opacity: isEmerging ? 0.1 : 0.94,
           }}
           aria-hidden="true"
         />
@@ -262,7 +255,7 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
         <div
           role="button"
           tabIndex={0}
-          aria-label="Phong bì thư Giáng sinh 3D CLB 5SS — Kéo để xoay 3D hoặc chạm để mở thư"
+          aria-label="Phong bì thư Giáng sinh 3D CLB 5SS UET — Kéo để xoay 3D hoặc chạm để mở thư"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
@@ -278,7 +271,7 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
           }`}
           style={{
             transformStyle: 'preserve-3d',
-            transform: isEmerging ? 'translateY(82px) scale(0.95)' : 'translateY(0) scale(1)',
+            transform: isEmerging ? 'translateY(84px) scale(0.95)' : 'translateY(0) scale(1)',
             opacity: isEmerging ? 0 : 1,
             transition: isEmerging
               ? 'transform 620ms cubic-bezier(0.22, 1, 0.36, 1) 180ms, opacity 480ms ease-out 260ms'
@@ -287,80 +280,98 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
         >
           <div ref={rigRef} className="envelope-3d-rig w-full h-full">
             {/* ==================== PHYSICAL 3D GILDED GOLD PAPER THICKNESS EDGES (6px) ==================== */}
-            {/* Top gilded edge */}
             <div
               className="envelope-gilded-edge pointer-events-none absolute left-[14px] right-[14px] top-0 h-[6px]"
               style={{ transform: 'translateY(-3px) rotateX(90deg)' }}
               aria-hidden="true"
             />
-            {/* Bottom gilded edge */}
             <div
               className="envelope-gilded-edge pointer-events-none absolute left-[14px] right-[14px] bottom-0 h-[6px]"
               style={{ transform: 'translateY(3px) rotateX(-90deg)' }}
               aria-hidden="true"
             />
-            {/* Left gilded edge */}
             <div
               className="envelope-gilded-edge pointer-events-none absolute top-[14px] bottom-[14px] left-0 w-[6px]"
               style={{ transform: 'translateX(-3px) rotateY(-90deg)' }}
               aria-hidden="true"
             />
-            {/* Right gilded edge */}
             <div
               className="envelope-gilded-edge pointer-events-none absolute top-[14px] bottom-[14px] right-0 w-[6px]"
               style={{ transform: 'translateX(3px) rotateY(90deg)' }}
               aria-hidden="true"
             />
 
-            {/* ==================== REVERSE SIDE (ADDRESS & POSTAGE STAMP FACE — VISIBLE ON 180° SPIN!) ==================== */}
+            {/* ==================== REVERSE SIDE (FESTIVE UET × 5SS ADDRESS & STAMP FACE — VISIBLE ON 180° SPIN!) ==================== */}
             <div
-              className="envelope-face-hidden envelope-3d-velvet pointer-events-none absolute inset-0 rounded-[20px] sm:rounded-[22px] p-3.5 sm:p-5 flex flex-col justify-between"
+              className="envelope-face-hidden envelope-3d-velvet pointer-events-none absolute inset-0 rounded-[20px] sm:rounded-[22px] p-[5px] overflow-hidden"
               style={{ transform: 'rotateY(180deg) translateZ(3.2px)' }}
               aria-hidden="true"
             >
-              {/* Double 24K antique-gold inner filigree frame */}
-              <div className="pointer-events-none absolute inset-2.5 rounded-[14px] border border-amber-200/35" />
-              <div className="pointer-events-none absolute inset-3.5 rounded-[11px] border border-amber-200/15" />
+              {/* Festive candy-cane outer holiday ribbon rim */}
+              <div className="absolute inset-0 xmas-candy-border opacity-90" />
 
-              {/* Top row: Official 5SS Logo Medallion + Vintage Gold Star Postage Stamp */}
-              <div className="relative z-10 flex items-start justify-between gap-2 px-1 pt-0.5">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl p-[1.5px] bg-gradient-to-br from-amber-200 via-amber-400 to-amber-700 shadow-md">
-                    <img
-                      src="/images/5ss-logo.jpg"
-                      alt=""
-                      className="w-full h-full object-cover rounded-[10px]"
-                    />
+              {/* Inner crimson velvet address panel */}
+              <div className="relative w-full h-full rounded-[15px] sm:rounded-[17px] envelope-3d-velvet p-3 sm:p-4 flex flex-col justify-between overflow-hidden">
+                {/* Embossed frosted winter snowflakes in corners */}
+                <SnowflakeFiligree className="absolute -bottom-3 -left-3 w-16 h-16 text-amber-100/20" />
+                <SnowflakeFiligree className="absolute -bottom-2 -right-2 w-14 h-14 text-sky-100/20" />
+                <SnowflakeFiligree className="absolute top-12 right-16 w-8 h-8 text-amber-200/18" />
+
+                {/* Inner antique-gold border */}
+                <div className="pointer-events-none absolute inset-2 rounded-[12px] border border-amber-200/35" />
+
+                {/* Top row: Official UET + 5SS Dual Crest + Christmas Gold Star Postage Stamp */}
+                <div className="relative z-10 flex items-start justify-between gap-2 px-1 pt-0.5">
+                  <div className="flex items-center gap-2">
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full p-[2px] bg-white shadow-[0_4px_12px_rgba(2,6,23,0.45)] ring-1 ring-amber-300/80">
+                      <img
+                        src="/images/uet-logo.png"
+                        alt=""
+                        className="w-full h-full object-contain rounded-full"
+                      />
+                    </div>
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-full p-[1.5px] bg-gradient-to-br from-amber-200 via-amber-400 to-amber-700 shadow-md">
+                      <img
+                        src="/images/5ss-logo.jpg"
+                        alt=""
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                    </div>
+                    <div className="text-[8.5px] sm:text-[9.5px] font-semibold uppercase tracking-[0.16em] text-amber-100/90 leading-snug">
+                      CLB Sinh Viên 5 Tốt
+                      <span className="block text-amber-200/70 tracking-[0.14em]">
+                        VNU • UET
+                      </span>
+                    </div>
                   </div>
-                  <div className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-100/80 leading-snug">
-                    CLB Sinh Viên 5 Tốt
-                    <span className="block text-amber-200/60 tracking-[0.14em]">VNU • UET</span>
+
+                  <div className="scale-[0.78] sm:scale-[0.9] origin-top-right">
+                    <ChristmasPostageStamp type="star" hex="#F59E0B" label="NOEL 2026" />
                   </div>
                 </div>
 
-                <div className="scale-[0.82] sm:scale-95 origin-top-right">
-                  <ChristmasPostageStamp type="star" hex="#F59E0B" label="5SS • 2026" />
+                {/* Center snow-frosted holiday address plaque */}
+                <div className="relative z-10 mx-auto w-[86%] rounded-xl px-4 py-2.5 sm:py-3 text-center bg-[#fffdf7]/95 border border-amber-500/70 shadow-[0_8px_20px_rgba(24,4,8,0.5)]">
+                  <HollyCornerSprig className="absolute -top-2 -left-2 w-12 h-9 opacity-90" />
+                  <div className="text-[8.5px] font-bold uppercase tracking-[0.22em] text-emerald-800/85">
+                    Thư Giáng Sinh Đặc Biệt • Kính Gửi
+                  </div>
+                  <div className="display-editorial italic text-[17px] sm:text-[21px] font-bold text-[#3b1c12] leading-snug mt-0.5">
+                    Các Ngôi Sao 5SS • VNU-UET
+                  </div>
+                  <div className="text-[9px] text-amber-900/75 font-medium mt-0.5">
+                    ĐH Công Nghệ • Xuân Thủy – Hòa Lạc • 25.12.2026
+                  </div>
                 </div>
-              </div>
 
-              {/* Center cream-ivory gold-bordered address plaque */}
-              <div className="relative z-10 mx-auto w-[84%] rounded-xl px-4 py-2.5 sm:py-3 text-center bg-[#fffbf0]/95 border border-amber-500/65 shadow-[0_6px_18px_rgba(24,4,8,0.45)]">
-                <div className="text-[9px] font-bold uppercase tracking-[0.22em] text-red-900/70">
-                  Kính gửi
+                {/* Bottom festive gold ornament line */}
+                <div className="relative z-10 flex items-center justify-center gap-2 opacity-80 pb-0.5">
+                  <div className="h-px w-12 bg-gradient-to-r from-transparent to-amber-300/70" />
+                  <span className="text-[8px] font-bold uppercase tracking-[0.22em] text-amber-100/85">
+                    Merry Christmas
+                  </span>
+                  <div className="h-px w-12 bg-gradient-to-l from-transparent to-amber-300/70" />
                 </div>
-                <div className="display-editorial italic text-[18px] sm:text-[21px] font-bold text-[#3b1c12] leading-snug mt-0.5">
-                  Đại Gia Đình 5SS UET
-                </div>
-                <div className="text-[9.5px] text-amber-900/70 font-medium mt-0.5">
-                  Xuân Thủy • Hòa Lạc — Giáng Sinh 2026
-                </div>
-              </div>
-
-              {/* Subtle bottom golden ornament flourish */}
-              <div className="relative z-10 flex items-center justify-center gap-2 opacity-75 pb-0.5">
-                <div className="h-px w-12 bg-gradient-to-r from-transparent to-amber-300/60" />
-                <Sparkles className="w-3 h-3 text-amber-200" />
-                <div className="h-px w-12 bg-gradient-to-l from-transparent to-amber-300/60" />
               </div>
             </div>
 
@@ -389,153 +400,193 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
               </div>
             </div>
 
-            {/* ==================== REAL CREAM CHRISTMAS LETTER CHUI TỪ TRONG PHONG BÌ RA! ==================== */}
+            {/* ==================== COSMIC UET × 5SS CHRISTMAS LETTER CHUI TỪ TRONG PHONG BÌ RA! ==================== */}
             <div
-              className="envelope-face-hidden pointer-events-none left-[6%] right-[6%] top-[9%] bottom-[8%] rounded-[14px] xmas-club-letter-paper overflow-hidden"
+              className="envelope-face-hidden pointer-events-none left-[6%] right-[6%] top-[9%] bottom-[8%] rounded-[14px] uet-5ss-xmas-letter overflow-hidden"
               style={{
                 position: 'absolute',
                 transform: isEmerging
-                  ? 'translateZ(3.25px) translateY(-86%) scale(1.09)'
+                  ? 'translateZ(3.25px) translateY(-88%) scale(1.1)'
                   : isFlapOpen
-                  ? 'translateZ(3.25px) translateY(-18%) scale(1.01)'
+                  ? 'translateZ(3.25px) translateY(-20%) scale(1.01)'
                   : 'translateZ(3.25px) translateY(3%) scale(0.97)',
                 opacity: isFlapOpen ? 1 : 0,
                 transition:
                   'transform 660ms cubic-bezier(0.19, 1, 0.22, 1), opacity 220ms ease-out',
-                boxShadow: '0 -10px 30px rgba(15, 6, 6, 0.35)',
+                boxShadow: '0 -12px 32px rgba(4, 10, 32, 0.52)',
               }}
               aria-hidden="true"
             >
               <div className="h-[5px] w-full xmas-airmail-stripe" />
-              <div className="px-4 py-3.5 sm:px-5 sm:py-4 flex items-start justify-between gap-2">
-                <div>
-                  <div className="text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-[0.22em] text-red-800/85">
-                    CLB Sinh Viên 5 Tốt UET • 5SS
+              <div className="px-4 py-3 sm:px-5 sm:py-3.5 text-center relative">
+                <div className="flex items-center justify-center gap-1.5">
+                  <div className="w-6 h-6 rounded-full bg-white p-[1.5px] ring-1 ring-amber-300/70">
+                    <img
+                      src="/images/uet-logo.png"
+                      alt=""
+                      className="w-full h-full object-contain rounded-full"
+                    />
                   </div>
-                  <div className="display-editorial text-[21px] sm:text-[26px] font-bold text-[#3b1c12] leading-[1.08] mt-0.5">
-                    Thư Chúc Mừng
-                    <span className="block italic font-semibold text-red-800">Giáng Sinh 2026</span>
-                  </div>
-                  <div className="mt-2.5 space-y-2 opacity-50">
-                    <div className="h-[1.5px] w-48 bg-amber-900/40 rounded-full" />
-                    <div className="h-[1.5px] w-40 bg-amber-900/35 rounded-full" />
-                    <div className="h-[1.5px] w-44 bg-amber-900/30 rounded-full" />
+                  <div className="w-6 h-6 rounded-full p-[1px] bg-amber-300/80">
+                    <img
+                      src="/images/5ss-logo.jpg"
+                      alt=""
+                      className="w-full h-full object-cover rounded-full"
+                    />
                   </div>
                 </div>
-                <div className="scale-[0.76] sm:scale-[0.84] origin-top-right shrink-0">
-                  <ChristmasPostageStamp type="star" hex="#F59E0B" label="5SS • 2026" />
+                <div className="text-[7.5px] font-bold uppercase tracking-[0.26em] text-sky-200/85 mt-1.5">
+                  CÂU LẠC BỘ • VNU – UET
+                </div>
+                <div className="relative inline-block mt-0.5">
+                  <ChibiStarSantaMascot className="w-11 h-9 mx-auto -mb-2.5 relative z-10" />
+                  <div className="display-editorial italic font-bold text-[22px] sm:text-[26px] cosmic-5ss-title leading-none">
+                    Sinh viên 5 Tốt
+                  </div>
+                </div>
+                <div className="text-[8.5px] font-semibold uppercase tracking-[0.22em] text-amber-200/90 mt-1.5">
+                  Merry Christmas 2026
                 </div>
               </div>
             </div>
 
-            {/* ==================== FRONT VELVET-CRIMSON POCKET FLAPS (SITS IN FRONT OF RISING LETTER!) ==================== */}
+            {/* ==================== FRONT ULTRA-FESTIVE CHRISTMAS POCKET FLAPS (SITS IN FRONT OF RISING LETTER!) ==================== */}
             <div
               className="envelope-face-hidden pointer-events-none absolute inset-0 rounded-[20px] sm:rounded-[22px] overflow-hidden"
               style={{ transform: 'translateZ(3.65px)' }}
               aria-hidden="true"
             >
-              <svg
-                viewBox="0 0 450 304"
-                preserveAspectRatio="none"
-                className="w-full h-full"
-              >
-                <defs>
-                  <linearGradient id="velvetLeft" x1="0%" y1="0%" x2="100%" y2="55%">
-                    <stop offset="0%" stopColor="#8f1827" />
-                    <stop offset="100%" stopColor="#580a14" />
-                  </linearGradient>
-                  <linearGradient id="velvetRight" x1="100%" y1="0%" x2="0%" y2="55%">
-                    <stop offset="0%" stopColor="#881624" />
-                    <stop offset="100%" stopColor="#500912" />
-                  </linearGradient>
-                  <linearGradient id="velvetBottom" x1="50%" y1="0%" x2="50%" y2="100%">
-                    <stop offset="0%" stopColor="#a01c2c" />
-                    <stop offset="52%" stopColor="#771220" />
-                    <stop offset="100%" stopColor="#4c0913" />
-                  </linearGradient>
-                  <linearGradient id="goldFoil" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#fef3c7" />
-                    <stop offset="48%" stopColor="#f5c96a" />
-                    <stop offset="100%" stopColor="#b87d28" />
-                  </linearGradient>
-                  <linearGradient id="silkRibbon" x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop offset="0%" stopColor="#fef08a" stopOpacity="0.92" />
-                    <stop offset="50%" stopColor="#eab959" stopOpacity="0.95" />
-                    <stop offset="100%" stopColor="#a36818" stopOpacity="0.92" />
-                  </linearGradient>
-                </defs>
+              {/* Festive candy-cane outer trim peeking along all 4 sides */}
+              <div className="absolute inset-0 xmas-candy-border" />
 
-                {/* Left & Right velvet triangular side flaps */}
-                <polygon points="0,0 222,154 0,304" fill="url(#velvetLeft)" />
-                <polygon points="450,0 228,154 450,304" fill="url(#velvetRight)" />
+              {/* Inset velvet crimson pocket body */}
+              <div className="absolute inset-[5px] rounded-[15px] sm:rounded-[17px] overflow-hidden">
+                <svg
+                  viewBox="0 0 450 304"
+                  preserveAspectRatio="none"
+                  className="w-full h-full"
+                >
+                  <defs>
+                    <linearGradient id="xmasVelvetLeft" x1="0%" y1="0%" x2="100%" y2="55%">
+                      <stop offset="0%" stopColor="#a31b2c" />
+                      <stop offset="100%" stopColor="#630c18" />
+                    </linearGradient>
+                    <linearGradient id="xmasVelvetRight" x1="100%" y1="0%" x2="0%" y2="55%">
+                      <stop offset="0%" stopColor="#9c1828" />
+                      <stop offset="100%" stopColor="#5a0a15" />
+                    </linearGradient>
+                    <linearGradient id="xmasVelvetBottom" x1="50%" y1="0%" x2="50%" y2="100%">
+                      <stop offset="0%" stopColor="#b51f31" />
+                      <stop offset="52%" stopColor="#821322" />
+                      <stop offset="100%" stopColor="#4f0914" />
+                    </linearGradient>
+                    <linearGradient id="xmasGoldFoil" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stopColor="#fef9c3" />
+                      <stop offset="48%" stopColor="#f5c96a" />
+                      <stop offset="100%" stopColor="#b87d28" />
+                    </linearGradient>
+                    {/* Festive Evergreen-Pine & 24K Gold Christmas Gift Ribbon */}
+                    <linearGradient id="pineRibbonH" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#15803d" />
+                      <stop offset="50%" stopColor="#166534" />
+                      <stop offset="100%" stopColor="#0f4c29" />
+                    </linearGradient>
+                    <linearGradient id="pineRibbonV" x1="0%" y1="0%" x2="100%" y2="0%">
+                      <stop offset="0%" stopColor="#15803d" />
+                      <stop offset="50%" stopColor="#166534" />
+                      <stop offset="100%" stopColor="#0f4c29" />
+                    </linearGradient>
+                  </defs>
 
-                {/* Deep shadow cast along bottom overlapping flap crease */}
-                <polygon
-                  points="0,304 225,126 450,304"
-                  fill="rgba(22, 2, 6, 0.42)"
-                  transform="translate(0, -4)"
-                />
-                {/* Bottom overlapping velvet pocket flap */}
-                <polygon
-                  points="0,304 225,134 450,304"
-                  fill="url(#velvetBottom)"
-                  stroke="url(#goldFoil)"
-                  strokeOpacity="0.72"
-                  strokeWidth="1.5"
-                />
+                  {/* Left & Right velvet triangular side flaps */}
+                  <polygon points="0,0 222,154 0,304" fill="url(#xmasVelvetLeft)" />
+                  <polygon points="450,0 228,154 450,304" fill="url(#xmasVelvetRight)" />
 
-                {/* Horizontal luxury satin champagne-gold silk ribbon band across the envelope */}
-                <rect x="0" y="154" width="450" height="16" fill="url(#silkRibbon)" opacity="0.9" />
-                <line x1="0" y1="156.5" x2="450" y2="156.5" stroke="#fffbeb" strokeOpacity="0.55" strokeWidth="0.9" />
-                <line x1="0" y1="167.5" x2="450" y2="167.5" stroke="#78350f" strokeOpacity="0.45" strokeWidth="0.9" />
+                  {/* Shadow & Bottom overlapping velvet pocket flap */}
+                  <polygon
+                    points="0,304 225,126 450,304"
+                    fill="rgba(22, 2, 6, 0.44)"
+                    transform="translate(0, -4)"
+                  />
+                  <polygon
+                    points="0,304 225,134 450,304"
+                    fill="url(#xmasVelvetBottom)"
+                    stroke="url(#xmasGoldFoil)"
+                    strokeOpacity="0.82"
+                    strokeWidth="1.6"
+                  />
 
-                {/* Inner 24K gold-foil ornamental border & corner celestial filigree stars */}
-                <rect
-                  x="11"
-                  y="11"
-                  width="428"
-                  height="282"
-                  rx="13"
-                  fill="none"
-                  stroke="url(#goldFoil)"
-                  strokeOpacity="0.42"
-                  strokeWidth="1.1"
-                />
-                {/* Fine gold V-piping echoing the lower flap fold */}
-                <path
-                  d="M22,291 L225,152 L428,291"
-                  fill="none"
-                  stroke="url(#goldFoil)"
-                  strokeOpacity="0.34"
-                  strokeWidth="1"
-                  strokeDasharray="4 3"
-                />
-                {/* Tiny corner gold star ornaments */}
-                <circle cx="24" cy="24" r="2" fill="#fde68a" opacity="0.7" />
-                <circle cx="426" cy="24" r="2" fill="#fde68a" opacity="0.7" />
-                <circle cx="426" cy="280" r="2" fill="#fde68a" opacity="0.7" />
-              </svg>
+                  {/* VERTICAL EMERALD-PINE & GOLD CHRISTMAS GIFT RIBBON */}
+                  <rect x="213" y="138" width="24" height="166" fill="url(#pineRibbonV)" opacity="0.95" />
+                  <line x1="215.5" y1="138" x2="215.5" y2="304" stroke="#fde68a" strokeWidth="1.4" opacity="0.9" />
+                  <line x1="234.5" y1="138" x2="234.5" y2="304" stroke="#fde68a" strokeWidth="1.4" opacity="0.9" />
 
-              {/* Botanical Holly & Crimson Berries tucked at Bottom-Left */}
-              <HollyCornerSprig className="absolute bottom-2.5 left-3 w-20 h-14 sm:w-24 sm:h-16 opacity-95 -rotate-6 drop-shadow-[0_3px_6px_rgba(20,2,6,0.45)]" />
+                  {/* HORIZONTAL EMERALD-PINE & GOLD CHRISTMAS GIFT RIBBON */}
+                  <rect x="0" y="150" width="450" height="24" fill="url(#pineRibbonH)" opacity="0.96" />
+                  <line x1="0" y1="152.5" x2="450" y2="152.5" stroke="#fde68a" strokeWidth="1.4" opacity="0.92" />
+                  <line x1="0" y1="171.5" x2="450" y2="171.5" stroke="#fde68a" strokeWidth="1.4" opacity="0.92" />
+                  {/* Subtle champagne gold stitch down ribbon center */}
+                  <line
+                    x1="0"
+                    y1="162"
+                    x2="450"
+                    y2="162"
+                    stroke="#fef08a"
+                    strokeOpacity="0.45"
+                    strokeWidth="0.9"
+                    strokeDasharray="6 5"
+                  />
 
-              {/* Embossed 24K Gold Foil Calligraphy on Lower Velvet Flap */}
-              <div className="absolute bottom-4 sm:bottom-5 inset-x-0 text-center px-6">
-                <div className="display-editorial italic text-[14.5px] sm:text-[17px] font-semibold text-amber-100 drop-shadow-[0_1px_4px_rgba(30,4,10,0.75)]">
-                  Thư Giáng Sinh Đặc Biệt • 5SS UET
+                  {/* Inner 24K gold ornamental border */}
+                  <rect
+                    x="9"
+                    y="9"
+                    width="432"
+                    height="286"
+                    rx="11"
+                    fill="none"
+                    stroke="url(#xmasGoldFoil)"
+                    strokeOpacity="0.52"
+                    strokeWidth="1.2"
+                  />
+                  {/* Fine gold V-stitching along lower pocket seam */}
+                  <path
+                    d="M22,292 L225,152 L428,292"
+                    fill="none"
+                    stroke="url(#xmasGoldFoil)"
+                    strokeOpacity="0.42"
+                    strokeWidth="1.05"
+                    strokeDasharray="4 3"
+                  />
+                </svg>
+
+                {/* Embossed Frosted White-Gold Snowflakes scattered across the velvet */}
+                <SnowflakeFiligree className="absolute top-[42%] left-4 w-11 h-11 text-amber-100/24" />
+                <SnowflakeFiligree className="absolute top-[40%] right-4 w-12 h-12 text-sky-100/24" />
+                <SnowflakeFiligree className="absolute bottom-7 right-11 w-9 h-9 text-amber-100/22" />
+                <SnowflakeFiligree className="absolute bottom-14 left-16 w-7 h-7 text-amber-100/18" />
+
+                {/* Botanical Holly & Crimson Berries tucked into Bottom-Left & Bottom-Right */}
+                <HollyCornerSprig className="absolute bottom-2 left-2.5 w-20 h-14 sm:w-24 sm:h-16 opacity-95 -rotate-6 drop-shadow-[0_3px_6px_rgba(20,2,6,0.5)]" />
+                <HollyCornerSprig className="absolute bottom-2 right-2.5 w-16 h-12 sm:w-20 sm:h-14 opacity-90 scale-x-[-1] rotate-6 drop-shadow-[0_3px_6px_rgba(20,2,6,0.5)]" />
+
+                {/* Festive Holiday Gold Plaque on Bottom Ribbon */}
+                <div className="absolute bottom-3.5 sm:bottom-4 inset-x-0 flex justify-center px-6">
+                  <div className="px-3.5 py-1 rounded-full bg-[#4a0812]/90 border border-amber-300/65 shadow-[0_4px_14px_rgba(18,2,6,0.65)] text-center">
+                    <div className="display-editorial italic text-[13.5px] sm:text-[15.5px] font-semibold text-amber-100 leading-tight">
+                      Merry Christmas • 5SS UET
+                    </div>
+                  </div>
                 </div>
-                <div className="text-[8.5px] sm:text-[9.5px] font-semibold uppercase tracking-[0.24em] text-amber-200/70 mt-0.5">
-                  Xuân Thủy • Hòa Lạc • 25.12.2026
-                </div>
+
+                {/* Dynamic 3D specular golden sheen */}
+                <div ref={sheenRef} className="absolute inset-0" />
               </div>
-
-              {/* Dynamic gold specular sheen driven smoothly by 3D rotation angle */}
-              <div ref={sheenRef} className="absolute inset-0 rounded-[20px] sm:rounded-[22px]" />
             </div>
 
-            {/* ==================== HINGED 3D TOP VELVET FLAP + 24K GOLD LINING + 5SS WAX SEAL ==================== */}
+            {/* ==================== HINGED 3D TOP VELVET FLAP + PINE GARLAND + JINGLE BELLS + 5SS WAX SEAL ==================== */}
             <div
-              className={`envelope-flap-pivot pointer-events-none absolute left-0 right-0 top-0 h-[59%] ${
+              className={`envelope-flap-pivot pointer-events-none absolute left-[5px] right-[5px] top-[5px] h-[58%] ${
                 isFlapOpen ? 'envelope-flap-open' : ''
               }`}
               style={{
@@ -543,51 +594,65 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
               }}
               aria-hidden="true"
             >
-              {/* Exterior Velvet-Crimson Top Flap with 24K Gold Foil Piping */}
+              {/* Exterior Velvet-Crimson Top Flap with Frosted Snowflakes & Pine Garlands */}
               <div className="envelope-face-hidden absolute inset-0">
                 <svg
-                  viewBox="0 0 450 180"
+                  viewBox="0 0 440 176"
                   preserveAspectRatio="none"
-                  className="w-full h-full drop-shadow-[0_10px_18px_rgba(24,3,8,0.52)]"
+                  className="w-full h-full drop-shadow-[0_12px_20px_rgba(22,3,8,0.58)]"
                 >
                   <defs>
-                    <linearGradient id="velvetTopFlap" x1="50%" y1="0%" x2="50%" y2="100%">
-                      <stop offset="0%" stopColor="#a81f30" />
-                      <stop offset="58%" stopColor="#7c1220" />
-                      <stop offset="100%" stopColor="#560a15" />
+                    <linearGradient id="xmasTopFlap" x1="50%" y1="0%" x2="50%" y2="100%">
+                      <stop offset="0%" stopColor="#b82032" />
+                      <stop offset="56%" stopColor="#851322" />
+                      <stop offset="100%" stopColor="#580a16" />
                     </linearGradient>
-                    <linearGradient id="topGoldEdge" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <linearGradient id="xmasTopGold" x1="0%" y1="0%" x2="100%" y2="100%">
                       <stop offset="0%" stopColor="#fef9c3" />
                       <stop offset="50%" stopColor="#f5c96a" />
                       <stop offset="100%" stopColor="#b87d28" />
                     </linearGradient>
                   </defs>
                   <path
-                    d="M0,18 Q0,0 18,0 L432,0 Q450,0 450,18 L242,167 Q225,180 208,167 Z"
-                    fill="url(#velvetTopFlap)"
-                    stroke="url(#topGoldEdge)"
-                    strokeWidth="1.8"
+                    d="M0,15 Q0,0 15,0 L425,0 Q440,0 440,15 L237,163 Q220,176 203,163 Z"
+                    fill="url(#xmasTopFlap)"
+                    stroke="url(#xmasTopGold)"
+                    strokeWidth="1.9"
                   />
-                  {/* Delicate gold-foil inner chevron trim */}
+                  {/* Vertical evergreen ribbon continuation on top flap */}
                   <path
-                    d="M18,12 L225,158 L432,12"
+                    d="M208,0 L232,0 L232,166 L220,175 L208,166 Z"
+                    fill="#166534"
+                    opacity="0.92"
+                  />
+                  <line x1="210.5" y1="0" x2="210.5" y2="167" stroke="#fde68a" strokeWidth="1.3" opacity="0.88" />
+                  <line x1="229.5" y1="0" x2="229.5" y2="167" stroke="#fde68a" strokeWidth="1.3" opacity="0.88" />
+
+                  {/* Gold-foil inner chevron trim */}
+                  <path
+                    d="M16,11 L220,155 L424,11"
                     fill="none"
-                    stroke="url(#topGoldEdge)"
-                    strokeOpacity="0.58"
-                    strokeWidth="1.15"
+                    stroke="url(#xmasTopGold)"
+                    strokeOpacity="0.65"
+                    strokeWidth="1.2"
                     strokeDasharray="4 3"
-                  />
-                  {/* Tiny engraved gold 4-point star above seal */}
-                  <path
-                    d="M225,44 L228,52 L236,55 L228,58 L225,66 L222,58 L214,55 L222,52 Z"
-                    fill="#fde68a"
-                    opacity="0.72"
                   />
                 </svg>
 
-                {/* EMBOSSED 3D 5SS WAX SEAL AT THE FLAP V-TIP */}
+                {/* Lush Nordic Pine Boughs + Hanging Gold/Ruby Mini Baubles + Fairy Lights framing top corners! */}
+                <PineGarlandCorner className="absolute -top-1 -left-1 w-[112px] h-[84px] sm:w-[136px] sm:h-[102px] drop-shadow-[0_4px_8px_rgba(12,4,8,0.5)]" />
+                <PineGarlandCorner
+                  flip
+                  className="absolute -top-1 -right-1 w-[112px] h-[84px] sm:w-[136px] sm:h-[102px] drop-shadow-[0_4px_8px_rgba(12,4,8,0.5)]"
+                />
+
+                {/* Subtle frosted snowflakes gleaming on upper velvet flap */}
+                <SnowflakeFiligree className="absolute top-6 left-[34%] w-7 h-7 text-amber-100/32" />
+                <SnowflakeFiligree className="absolute top-6 right-[34%] w-7 h-7 text-amber-100/32" />
+
+                {/* TWIN GOLDEN JINGLE BELLS + EMBOSSED 3D 5SS WAX SEAL AT THE FLAP V-TIP */}
                 <div
-                  className="absolute left-1/2 -bottom-[26px] sm:-bottom-[30px] -translate-x-1/2 flex items-center justify-center"
+                  className="absolute left-1/2 -bottom-[26px] sm:-bottom-[30px] -translate-x-1/2 flex flex-col items-center justify-center"
                   style={{
                     transform: isSealBroken
                       ? 'translateX(-50%) translateZ(14px) scale(1.16)'
@@ -597,38 +662,43 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
                       'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease-out',
                   }}
                 >
-                  <div
-                    className="absolute w-[92px] h-[92px] sm:w-[106px] sm:h-[106px] rounded-full blur-md animate-wax-halo"
-                    style={{
-                      background:
-                        'radial-gradient(circle, rgba(253, 224, 128, 0.72) 0%, rgba(220, 38, 38, 0.32) 55%, rgba(0,0,0,0) 76%)',
-                    }}
-                  />
-                  <WaxSeal5SS className="relative w-[78px] h-[78px] sm:w-[90px] sm:h-[90px]" />
+                  {/* Golden Jingle Bells & Crimson Ribbon Bow crowning the wax seal */}
+                  <TwinJingleBells className="w-[82px] h-[54px] sm:w-[94px] sm:h-[60px] -mb-[26px] sm:-mb-[30px] relative z-10" />
+
+                  <div className="relative flex items-center justify-center">
+                    <div
+                      className="absolute w-[92px] h-[92px] sm:w-[106px] sm:h-[106px] rounded-full blur-md animate-wax-halo"
+                      style={{
+                        background:
+                          'radial-gradient(circle, rgba(253, 224, 128, 0.78) 0%, rgba(220, 38, 38, 0.34) 55%, rgba(0,0,0,0) 76%)',
+                      }}
+                    />
+                    <WaxSeal5SS className="relative z-10 w-[74px] h-[74px] sm:w-[86px] sm:h-[86px]" />
+                  </div>
                 </div>
               </div>
 
               {/* Interior 24K Champagne-Gold Foil Lining (revealed as the 3D flap swings upward!) */}
               <div className="envelope-flap-lining absolute inset-0">
-                <svg viewBox="0 0 450 180" preserveAspectRatio="none" className="w-full h-full">
+                <svg viewBox="0 0 440 176" preserveAspectRatio="none" className="w-full h-full">
                   <defs>
-                    <linearGradient id="goldSilkLining" x1="50%" y1="0%" x2="50%" y2="100%">
+                    <linearGradient id="xmasGoldSilkLining" x1="50%" y1="0%" x2="50%" y2="100%">
                       <stop offset="0%" stopColor="#d4983a" />
                       <stop offset="55%" stopColor="#f5d08a" />
                       <stop offset="100%" stopColor="#fef3c7" />
                     </linearGradient>
                   </defs>
                   <path
-                    d="M0,18 Q0,0 18,0 L432,0 Q450,0 450,18 L242,167 Q225,180 208,167 Z"
-                    fill="url(#goldSilkLining)"
+                    d="M0,15 Q0,0 15,0 L425,0 Q440,0 440,15 L237,163 Q220,176 203,163 Z"
+                    fill="url(#xmasGoldSilkLining)"
                     stroke="#fef08a"
                     strokeWidth="1.4"
                   />
                   <path
-                    d="M22,14 L225,156 L428,14"
+                    d="M20,12 L220,152 L420,12"
                     fill="none"
                     stroke="#92400e"
-                    strokeOpacity="0.32"
+                    strokeOpacity="0.34"
                     strokeWidth="1"
                   />
                 </svg>

@@ -417,6 +417,74 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.98);
 }
 
+/* Official Cosmic UET × CLB Sinh Viên 5 Tốt × Christmas Collector's Letter Surface */
+.uet-5ss-xmas-letter {
+  background:
+    radial-gradient(95% 65% at 12% 8%, rgba(56, 189, 248, 0.22) 0%, rgba(0, 75, 135, 0) 58%),
+    radial-gradient(85% 60% at 88% 92%, rgba(167, 139, 250, 0.24) 0%, rgba(49, 46, 129, 0) 60%),
+    radial-gradient(70% 45% at 50% 24%, rgba(253, 224, 138, 0.14) 0%, transparent 62%),
+    linear-gradient(158deg, #06122e 0%, #0b2354 38%, #161848 72%, #0a1029 100%);
+  color: #f8fafc;
+  border: 1.5px solid rgba(245, 208, 138, 0.62);
+  box-shadow:
+    0 42px 105px -14px rgba(2, 6, 23, 0.94),
+    0 0 0 1px rgba(147, 197, 253, 0.28),
+    0 0 68px rgba(56, 189, 248, 0.16),
+    0 0 44px rgba(245, 208, 138, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+/* Luminous glowing starlight title matching the official 5SS Cosmic Poster */
+.cosmic-5ss-title {
+  color: #ffffff;
+  text-shadow:
+    0 0 18px rgba(224, 242, 254, 0.85),
+    0 0 36px rgba(129, 140, 248, 0.65),
+    0 2px 10px rgba(6, 12, 34, 0.85);
+}
+
+/* Delicate starlight-gold ruled writing lines inside the cosmic letter panel */
+.cosmic-ruled-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 26px,
+    rgba(191, 219, 254, 0.11) 26px,
+    rgba(191, 219, 254, 0.11) 27px
+  );
+  background-position: 0 3px;
+  line-height: 27px;
+}
+
+@media (min-width: 640px) {
+  .cosmic-ruled-lines {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 29px,
+      rgba(191, 219, 254, 0.11) 29px,
+      rgba(191, 219, 254, 0.11) 30px
+    );
+    background-position: 0 4px;
+    line-height: 30px;
+  }
+}
+
+/* Candy-cane festive Christmas trim around the 3D envelope rim */
+.xmas-candy-border {
+  background: repeating-linear-gradient(
+    -45deg,
+    #dc2626 0px,
+    #dc2626 9px,
+    #fffdf7 9px,
+    #fffdf7 14px,
+    #15803d 14px,
+    #15803d 23px,
+    #fffdf7 23px,
+    #fffdf7 28px
+  );
+}
+
 @keyframes clubLetterEntrance {
   0% {
     opacity: 0;
