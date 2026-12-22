@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildAAAOrnamentMesh } from './buildOrnaments';
 import { mergeStaticMeshesByMaterial } from './mergeStaticMeshes';
-import { createMoonTexture } from './proceduralTextures';
+import { createMoonTexture, createSnowflakeAtlasTexture } from './proceduralTextures';
 
 export interface WinterWorldController {
   group: THREE.Group;
@@ -508,9 +508,10 @@ export function buildAAAWinterWorld(
 
   const tPos = terrainGeom.attributes.position as THREE.BufferAttribute;
   const tColors = new Float32Array(tPos.count * 3);
-  const colPlazaSnow = new THREE.Color(0x526b9c);
+  const colPlazaSnow = new THREE.Color(0x617db2);
   const colDeepSnow = new THREE.Color(0x3a5282);
-  const colPeakSnow = new THREE.Color(0x7c9ad0);
+  const colDriftHighlight = new THREE.Color(0x88a8dc);
+  const colPeakSnow = new THREE.Color(0x87a6dc);
   const colGraniteRock = new THREE.Color(0x11192e);
 
   const terrainHeightAt = getWinterTerrainHeightAt;
@@ -525,9 +526,14 @@ export function buildAAAWinterWorld(
 
   const tNorm = terrainGeom.attributes.normal as THREE.BufferAttribute;
   for (let i = 0; i < tPos.count; i++) {
+    const px = tPos.getX(i);
+    const pz = tPos.getZ(i);
     const y = tPos.getY(i) - BASE_Y;
     const ny = tNorm.getY(i); // Steepness: 1 = flat, < 0.72 = steep cliff rock
-    let c = colPlazaSnow.clone().lerp(colDeepSnow, THREE.MathUtils.clamp(y * 0.15, 0, 1));
+    const driftNoise = valueNoise2D(px * 0.24 + 11.3, pz * 0.24 - 7.1);
+    let c = colPlazaSnow.clone().lerp(colDeepSnow, THREE.MathUtils.clamp(y * 0.14, 0, 1));
+    // Subtle moonlit powdery highlights on raised wind-sculpted snowdrift crests
+    c.lerp(colDriftHighlight, THREE.MathUtils.smoothstep(driftNoise, 0.55, 0.92) * 0.28);
     if (y > 2.2) {
       // Exposed granite cliff rock on steep mountain slopes, bright snow on ridges!
       const rockFactor = THREE.MathUtils.clamp((0.82 - ny) * 3.4, 0, 0.88);
@@ -540,12 +546,17 @@ export function buildAAAWinterWorld(
   }
   terrainGeom.setAttribute('color', new THREE.BufferAttribute(tColors, 3));
 
-  const terrainMat = new THREE.MeshStandardMaterial({
+  // Powdery subsurface-sheen snow terrain with wind-swept sastrugi ripples & crystal sparkle roughness!
+  const terrainMat = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
-    roughness: 0.76,
-    metalness: 0.04,
+    roughness: 0.86,
+    metalness: 0.03,
+    sheen: 0.52,
+    sheenColor: new THREE.Color(0xdbeafe),
+    sheenRoughness: 0.62,
     bumpMap: snowDetailTex,
-    bumpScale: 0.03,
+    bumpScale: 0.055,
+    roughnessMap: snowDetailTex,
   });
   const terrainMesh = new THREE.Mesh(terrainGeom, terrainMat);
   terrainMesh.receiveShadow = true;
@@ -582,12 +593,15 @@ export function buildAAAWinterWorld(
   group.add(icePond);
 
   // ==================== 3. NORDIC TIMBER CHALETS + CHIMNEY SMOKE + STREETLAMPS ====================
-  const snowBuildMat = new THREE.MeshStandardMaterial({
-    color: 0x7692c4,
-    roughness: 0.7,
+  const snowBuildMat = new THREE.MeshPhysicalMaterial({
+    color: 0x7e9ad0,
+    roughness: 0.8,
     metalness: 0.03,
+    sheen: 0.45,
+    sheenColor: new THREE.Color(0xe0f2fe),
+    sheenRoughness: 0.6,
     bumpMap: snowDetailTex,
-    bumpScale: 0.018,
+    bumpScale: 0.032,
   });
   const logWoodMat = new THREE.MeshStandardMaterial({
     color: 0x5c341d,
@@ -964,33 +978,62 @@ export function buildAAAWinterWorld(
   forestInst.instanceMatrix.needsUpdate = true;
   group.add(forestInst);
 
-  // ==================== 6. GPU VERTEX-SHADER 3-LAYER FALLING SNOW (ZERO CPU BUFFER UPLOADS!) ====================
+  // ==================== 6. REALISTIC 4-VARIANT CRYSTALLINE GPU SNOWFALL + GROUND DIAMOND GLINTS ====================
+  const snowflakeAtlasTex = createSnowflakeAtlasTexture();
   const snowUniforms = {
     uTime: { value: 0 },
-    uMap: { value: glowSpriteTex },
+    uAtlas: { value: snowflakeAtlasTex },
     uPixelRatio: { value: Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 1.5) },
   };
 
-  const totalSnowCount = isMobile ? 280 : 540;
+  // Multi-depth authentic winter snowfall: fine distant powder + tumbling hexagonal dendrites + fluttering puffs!
+  const totalSnowCount = isMobile ? 420 : 820;
   const sPos = new Float32Array(totalSnowCount * 3);
-  const sMeta = new Float32Array(totalSnowCount * 4); // x: speed, y: swayAmp, z: size, w: opacity
+  const sMeta = new Float32Array(totalSnowCount * 4); // x: fallSpeed, y: flutterAmp, z: pointSize, w: baseOpacity
+  const sSpin = new Float32Array(totalSnowCount * 4); // x: atlasIndex (0..3), y: rotSpeed, z: initPhase, w: windDrift
 
   for (let i = 0; i < totalSnowCount; i++) {
-    const layer = i < totalSnowCount * 0.5 ? 0 : i < totalSnowCount * 0.85 ? 1 : 2;
-    const spread = layer === 0 ? 40 : layer === 1 ? 25 : 15;
+    const r = i / totalSnowCount;
+    // 48% fine far powder, 38% crisp mid dendrites, 14% soft near crystal flakes (never giant blobby balls!)
+    const layer = r < 0.48 ? 0 : r < 0.86 ? 1 : 2;
+    const spread = layer === 0 ? 44 : layer === 1 ? 26 : 16;
+
     sPos[i * 3] = (Math.random() - 0.5) * spread;
-    sPos[i * 3 + 1] = Math.random() * 18.5;
+    sPos[i * 3 + 1] = Math.random() * 19.0;
     sPos[i * 3 + 2] = (Math.random() - 0.5) * spread;
 
-    sMeta[i * 4] = layer === 0 ? 0.78 : layer === 1 ? 1.25 : 1.85;
-    sMeta[i * 4 + 1] = layer === 0 ? 0.35 : layer === 1 ? 0.52 : 0.72;
-    sMeta[i * 4 + 2] = layer === 0 ? 11.0 : layer === 1 ? 17.5 : 25.0;
-    sMeta[i * 4 + 3] = layer === 0 ? 0.42 : layer === 1 ? 0.65 : 0.78;
+    sMeta[i * 4] =
+      layer === 0
+        ? 0.52 + Math.random() * 0.34
+        : layer === 1
+        ? 0.82 + Math.random() * 0.46
+        : 1.15 + Math.random() * 0.55;
+    sMeta[i * 4 + 1] =
+      layer === 0 ? 0.38 : layer === 1 ? 0.65 + Math.random() * 0.35 : 0.85 + Math.random() * 0.45;
+    sMeta[i * 4 + 2] =
+      layer === 0
+        ? 6.5 + Math.random() * 3.5
+        : layer === 1
+        ? 11.5 + Math.random() * 5.0
+        : 16.5 + Math.random() * 6.5;
+    sMeta[i * 4 + 3] =
+      layer === 0 ? 0.46 + Math.random() * 0.22 : layer === 1 ? 0.68 + Math.random() * 0.24 : 0.62 + Math.random() * 0.25;
+
+    // Assign natural snowflake crystal variant (distant prefers puffs/plates, mid/near prefers crisp dendrites!)
+    const atlasIdx =
+      layer === 0
+        ? Math.random() < 0.6 ? 3 : 2
+        : Math.floor(Math.random() * 4);
+    sSpin[i * 4] = atlasIdx;
+    sSpin[i * 4 + 1] = (Math.random() - 0.5) * 2.1; // Gentle physical tumbling rotation
+    sSpin[i * 4 + 2] = Math.random() * Math.PI * 2;
+    sSpin[i * 4 + 3] = 0.28 + Math.random() * 0.42; // Gentle consistent Nordic winter cross-breeze
   }
 
   const gpuSnowGeom = new THREE.BufferGeometry();
   gpuSnowGeom.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
   gpuSnowGeom.setAttribute('aMeta', new THREE.BufferAttribute(sMeta, 4));
+  gpuSnowGeom.setAttribute('aSpin', new THREE.BufferAttribute(sSpin, 4));
 
   const gpuSnowMat = new THREE.ShaderMaterial({
     uniforms: snowUniforms,
@@ -998,28 +1041,73 @@ export function buildAAAWinterWorld(
     depthWrite: false,
     vertexShader: `
       attribute vec4 aMeta;
+      attribute vec4 aSpin;
       uniform float uTime;
       uniform float uPixelRatio;
       varying float vAlpha;
+      varying float vAngle;
+      varying vec2 vTileOffset;
+      varying float vGlint;
+
       void main() {
         vec3 p = position;
-        float h = 18.5;
-        p.y = ${BASE_Y.toFixed(2)} + mod(p.y - uTime * aMeta.x + h * 100.0, h);
-        p.x += sin(uTime * 0.65 + position.z * 1.7 + position.y) * aMeta.y;
-        p.z += cos(uTime * 0.55 + position.x * 1.3) * (aMeta.y * 0.6);
+        float h = 19.0;
+        float localY = mod(p.y - uTime * aMeta.x + h * 100.0, h);
+        p.y = ${BASE_Y.toFixed(2)} + localY;
+
+        // Organic layered winter turbulence & gentle cross-wind breeze (wrapped cleanly!)
+        float ph = aSpin.z;
+        float breeze = uTime * aSpin.w;
+        float flutterX = sin(uTime * 0.85 + ph + localY * 0.45) * aMeta.y
+                       + sin(uTime * 1.95 + ph * 2.1) * (aMeta.y * 0.28);
+        float flutterZ = cos(uTime * 0.72 + ph * 1.3 + localY * 0.35) * (aMeta.y * 0.75);
+
+        p.x = mod(p.x + breeze + flutterX + 24.0, 48.0) - 24.0;
+        p.z += flutterZ;
+
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = aMeta.z * uPixelRatio * (10.0 / max(-mv.z, 1.5));
-        vAlpha = aMeta.w;
+        float depthScale = 10.5 / max(-mv.z, 2.2);
+        gl_PointSize = clamp(aMeta.z * uPixelRatio * depthScale, 2.2, 34.0);
+
+        // Smooth sky spawn fade-in & ground touchdown fade-out (zero popping!)
+        float groundFade = smoothstep(0.0, 0.9, localY);
+        float skyFade = 1.0 - smoothstep(h - 2.4, h, localY);
+        // Subtle distance haze & moonlight crystal shimmer
+        float glint = 0.86 + 0.26 * sin(uTime * 3.2 + ph * 3.7);
+        vAlpha = aMeta.w * groundFade * skyFade;
+        vAngle = uTime * aSpin.y + ph;
+        vGlint = glint;
+
+        float idx = floor(aSpin.x + 0.5);
+        vTileOffset = vec2(mod(idx, 2.0) * 0.5, floor(idx / 2.0) * 0.5);
+
         gl_Position = projectionMatrix * mv;
       }
     `,
     fragmentShader: `
-      uniform sampler2D uMap;
+      uniform sampler2D uAtlas;
       varying float vAlpha;
+      varying float vAngle;
+      varying vec2 vTileOffset;
+      varying float vGlint;
+
       void main() {
-        vec4 tex = texture2D(uMap, gl_PointCoord);
-        if (tex.a < 0.04) discard;
-        gl_FragColor = vec4(0.97, 0.98, 1.0, tex.a * vAlpha);
+        // Rotate UV smoothly inside the 2x2 crystal atlas cell so each snowflake tumbles in mid-air!
+        vec2 centered = gl_PointCoord - 0.5;
+        float c = cos(vAngle);
+        float s = sin(vAngle);
+        vec2 rotUv = vec2(centered.x * c - centered.y * s, centered.x * s + centered.y * c) + 0.5;
+
+        // Soft circular clip inside tile so rotated corners never bleed from adjacent atlas tiles
+        if (rotUv.x < 0.04 || rotUv.x > 0.96 || rotUv.y < 0.04 || rotUv.y > 0.96) discard;
+
+        vec2 atlasUv = vTileOffset + rotUv * 0.5;
+        vec4 tex = texture2D(uAtlas, atlasUv);
+        if (tex.a < 0.05) discard;
+
+        // Crisp icy-white with delicate arctic moonlight blue tint
+        vec3 snowCol = mix(vec3(0.88, 0.94, 1.0), vec3(1.0, 0.99, 0.97), clamp(vGlint - 0.5, 0.0, 1.0));
+        gl_FragColor = vec4(snowCol * vGlint, tex.a * vAlpha);
       }
     `,
   });
@@ -1028,12 +1116,71 @@ export function buildAAAWinterWorld(
   gpuSnowPoints.frustumCulled = false;
   group.add(gpuSnowPoints);
 
+  // Subtle Ground Snow-Diamond Micro-Glints (pinpoint ice crystals twinkling on the fresh snowbanks!)
+  const glintCount = isMobile ? 90 : 180;
+  const gPos = new Float32Array(glintCount * 3);
+  const gPhase = new Float32Array(glintCount);
+  for (let i = 0; i < glintCount; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const dist = 3.7 + Math.random() * 14.5;
+    const gx = Math.cos(ang) * dist;
+    const gz = Math.sin(ang) * dist;
+    gPos[i * 3] = gx;
+    gPos[i * 3 + 1] = terrainHeightAt(gx, gz) + 0.045;
+    gPos[i * 3 + 2] = gz;
+    gPhase[i] = Math.random() * Math.PI * 2;
+  }
+  const glintGeom = new THREE.BufferGeometry();
+  glintGeom.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+  glintGeom.setAttribute('aPhase', new THREE.BufferAttribute(gPhase, 1));
+  const glintUniforms = {
+    uTime: { value: 0 },
+    uMap: { value: glowSpriteTex },
+    uPixelRatio: snowUniforms.uPixelRatio,
+  };
+  const groundGlints = new THREE.Points(
+    glintGeom,
+    new THREE.ShaderMaterial({
+      uniforms: glintUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        attribute float aPhase;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        varying float vSpark;
+        void main() {
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          // Sharp intermittent diamond sparkle blink as light hits tiny surface ice crystals
+          float wave = max(0.0, sin(uTime * 2.1 + aPhase * 5.0 + mv.x * 0.6));
+          float w2 = wave * wave;
+          float w4 = w2 * w2;
+          vSpark = w4 * w4;
+          gl_PointSize = (4.5 + vSpark * 7.5) * uPixelRatio * (10.0 / max(-mv.z, 2.5));
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        varying float vSpark;
+        void main() {
+          if (vSpark < 0.04) discard;
+          vec4 tex = texture2D(uMap, gl_PointCoord);
+          gl_FragColor = vec4(0.92, 0.97, 1.0, tex.a * vSpark * 0.72);
+        }
+      `,
+    })
+  );
+  group.add(groundGlints);
+
   const smokeAttr = smokeGeom.getAttribute('position') as THREE.BufferAttribute;
   let lastSmokeTick = -1;
 
   const update = (elapsed: number) => {
     auroraUniforms.uTime.value = elapsed;
     snowUniforms.uTime.value = elapsed;
+    glintUniforms.uTime.value = elapsed;
 
     // Update tiny 42-point chimney smoke at ~20Hz (imperceptible difference, cuts CPU work!)
     if (elapsed - lastSmokeTick >= 0.05) {

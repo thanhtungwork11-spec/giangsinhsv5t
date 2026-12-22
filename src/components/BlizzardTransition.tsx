@@ -158,13 +158,22 @@ export const BlizzardTransition: React.FC<BlizzardTransitionProps> = ({
       ctx.rotate(rot);
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = color;
-      ctx.lineWidth = Math.max(1, rad * 0.24);
+      ctx.lineWidth = Math.max(0.9, rad * 0.2);
       ctx.lineCap = 'round';
-      for (let arm = 0; arm < 3; arm++) {
+      for (let arm = 0; arm < 6; arm++) {
         ctx.rotate(Math.PI / 3);
         ctx.beginPath();
-        ctx.moveTo(-rad, 0);
-        ctx.lineTo(rad, 0);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -rad);
+        if (rad >= 3.6) {
+          // Tiny authentic dendrite V-branches on larger crystal arms
+          const bY = -rad * 0.62;
+          const bLen = rad * 0.34;
+          ctx.moveTo(0, bY);
+          ctx.lineTo(-bLen * 0.72, bY - bLen * 0.58);
+          ctx.moveTo(0, bY);
+          ctx.lineTo(bLen * 0.72, bY - bLen * 0.58);
+        }
         ctx.stroke();
       }
       ctx.restore();

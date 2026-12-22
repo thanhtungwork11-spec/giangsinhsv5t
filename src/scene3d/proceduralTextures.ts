@@ -195,7 +195,9 @@ export function createPineFrondTextures(): { map: THREE.CanvasTexture; bumpMap: 
 }
 
 /**
- * Micro-crystalline snow bump & roughness map so snow sparkles subtly under moonlight & lanterns.
+ * Realistic dual-scale snow bump & micro-glitter roughness maps:
+ * - Soft wind-swept snowdrift ripples (sastrugi) + fine powdery grain
+ * - Tiny specular ice-crystal micro-facets so snow subtly sparkles under moonlight & lanterns!
  */
 export function createSnowDetailMap(): THREE.CanvasTexture {
   const size = 256;
@@ -206,20 +208,163 @@ export function createSnowDetailMap(): THREE.CanvasTexture {
   const img = ctx.createImageData(size, size);
   const d = img.data;
 
-  for (let i = 0; i < d.length; i += 4) {
-    const base = 155 + Math.floor(Math.random() * 70);
-    const glint = Math.random() > 0.965 ? 255 : base;
-    d[i] = glint;
-    d[i + 1] = glint;
-    d[i + 2] = glint;
-    d[i + 3] = 255;
+  for (let y = 0; y < size; y++) {
+    const ny = (y / size) * Math.PI * 2;
+    for (let x = 0; x < size; x++) {
+      const nx = (x / size) * Math.PI * 2;
+      // Seamless tileable wind-carved snow ripples + powdery micro-grain
+      const wave1 = Math.sin(nx * 2 + Math.sin(ny * 2) * 0.9) * 0.5 + 0.5;
+      const wave2 = Math.sin(nx * 5 - ny * 3 + Math.cos(nx * 3) * 0.7) * 0.5 + 0.5;
+      const grain = Math.random();
+      const sparkle = grain > 0.986 ? 255 : 0;
+      const val = Math.min(
+        255,
+        Math.floor(110 + wave1 * 56 + wave2 * 32 + grain * 36 + sparkle * 0.5)
+      );
+      const idx = (y * size + x) * 4;
+      d[idx] = val;
+      d[idx + 1] = val;
+      d[idx + 2] = val;
+      d[idx + 3] = 255;
+    }
   }
   ctx.putImageData(img, 0, 0);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(22, 22);
+  tex.repeat.set(16, 16);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * 2x2 high-resolution Snowflake Crystal Atlas (4 natural snowflake silhouettes:
+ * 2 branched hexagonal dendrites, 1 soft star crystal, 1 organic fluffy snow clumping puff)
+ * for photorealistic GPU-rendered falling snow!
+ */
+export function createSnowflakeAtlasTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const cell = size / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, size, size);
+
+  const drawDendrite = (cx: number, cy: number, r: number, branchStyle: number) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Subtle soft icy glow core behind crisp crystal arms
+    const coreGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 0.95);
+    coreGrad.addColorStop(0, 'rgba(255, 255, 255, 0.85)');
+    coreGrad.addColorStop(0.32, 'rgba(235, 246, 255, 0.34)');
+    coreGrad.addColorStop(1, 'rgba(220, 240, 255, 0)');
+    ctx.fillStyle = coreGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.95, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.lineCap = 'round';
+
+    for (let arm = 0; arm < 6; arm++) {
+      ctx.save();
+      ctx.rotate((arm * Math.PI) / 3);
+
+      // Main hexagonal spine
+      ctx.lineWidth = branchStyle === 0 ? 5.5 : 4.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r * 0.86);
+      ctx.stroke();
+
+      // Delicate V-shaped ice crystal side-branches
+      const tiers = branchStyle === 0 ? [0.36, 0.62, 0.78] : [0.3, 0.56];
+      tiers.forEach((t, ti) => {
+        const y = -r * 0.86 * t;
+        const bLen = r * (0.28 - ti * 0.065);
+        ctx.lineWidth = Math.max(2.2, 4.2 - ti * 0.9);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(-bLen * 0.78, y - bLen * 0.62);
+        ctx.moveTo(0, y);
+        ctx.lineTo(bLen * 0.78, y - bLen * 0.62);
+        ctx.stroke();
+      });
+
+      // Tiny crystalline diamond tip on variant 1
+      if (branchStyle === 1) {
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.86, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Center hexagonal ice plate
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3;
+      const px = Math.cos(a) * (r * 0.16);
+      const py = Math.sin(a) * (r * 0.16);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  };
+
+  // Cell (0,0): Classic intricate 6-point winter dendrite
+  drawDendrite(cell * 0.5, cell * 0.5, cell * 0.42, 0);
+  // Cell (1,0): Delicate star-tipped frost crystal
+  drawDendrite(cell * 1.5, cell * 0.5, cell * 0.4, 1);
+
+  // Cell (0,1): Organic fluffy clumped snow-puff (multiple overlapping soft cotton flakes — super realistic!)
+  {
+    const cx = cell * 0.5;
+    const cy = cell * 1.5;
+    const blobs = [
+      { dx: 0, dy: 0, r: 44, a: 0.92 },
+      { dx: -24, dy: -12, r: 30, a: 0.78 },
+      { dx: 22, dy: -16, r: 28, a: 0.75 },
+      { dx: 18, dy: 20, r: 32, a: 0.8 },
+      { dx: -20, dy: 18, r: 26, a: 0.72 },
+      { dx: 4, dy: -28, r: 22, a: 0.65 },
+    ];
+    blobs.forEach((b) => {
+      const g = ctx.createRadialGradient(cx + b.dx, cy + b.dy, 2, cx + b.dx, cy + b.dy, b.r);
+      g.addColorStop(0, `rgba(255, 255, 255, ${b.a})`);
+      g.addColorStop(0.55, `rgba(240, 248, 255, ${b.a * 0.55})`);
+      g.addColorStop(1, 'rgba(224, 242, 254, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(cx + b.dx, cy + b.dy, b.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  // Cell (1,1): Soft feathered crystalline ice plate (irregular subtle powder flake)
+  {
+    const cx = cell * 1.5;
+    const cy = cell * 1.5;
+    const g = ctx.createRadialGradient(cx, cy, 3, cx, cy, 62);
+    g.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    g.addColorStop(0.38, 'rgba(245, 250, 255, 0.68)');
+    g.addColorStop(0.72, 'rgba(224, 242, 254, 0.22)');
+    g.addColorStop(1, 'rgba(224, 242, 254, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 60, 48, 0.45, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   return tex;
 }
