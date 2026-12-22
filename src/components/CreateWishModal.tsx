@@ -41,58 +41,85 @@ export const OrnamentPreviewIcon: React.FC<{ type: OrnamentType; hex: string; si
       </defs>
       {type === 'star' && (
         <g>
-          <circle cx="32" cy="8" r="3" fill="none" stroke={`url(#gold-${uid})`} strokeWidth="2" />
-          <polygon
-            points="32,10 38.5,24 54,26 42,36.5 45.5,52 32,43.5 18.5,52 22,36.5 10,26 25.5,24"
+          {/* Plush Hand-Stitched 5SS Star Buddy wearing mini Santa Hat */}
+          <circle cx="32" cy="7.5" r="2.8" fill="none" stroke={`url(#gold-${uid})`} strokeWidth="2" />
+          <path
+            d="M32,12 C35,12 37.5,21.5 40,23 C42.5,24.5 52,25.5 53,29 C54,32.5 46,38 44.5,41 C43,44 45.5,52.5 42,54 C38.5,55.5 34.5,48.5 32,48.5 C29.5,48.5 25.5,55.5 22,54 C18.5,52.5 21,44 19.5,41 C18,38 10,32.5 11,29 C12,25.5 21.5,24.5 24,23 C26.5,21.5 29,12 32,12 Z"
             fill={`url(#shine-${uid})`}
-            stroke={`url(#gold-${uid})`}
-            strokeWidth="1.8"
+            stroke="#fff7ed"
+            strokeWidth="1.6"
+            strokeDasharray="3.2 2.2"
           />
-          <polygon
-            points="32,19 35.5,27 44,28 37.5,34 39.5,42 32,37.5 24.5,42 26.5,34 20,28 28.5,27"
-            fill="none"
-            stroke="#fef08a"
-            strokeOpacity="0.7"
-            strokeWidth="1.1"
-          />
-          <circle cx="32" cy="32" r="3.8" fill="#fef9c3" />
+          {/* Cute blushing storybook face */}
+          <circle cx="26.5" cy="33" r="2.1" fill="#1e1b4b" />
+          <circle cx="37.5" cy="33" r="2.1" fill="#1e1b4b" />
+          <ellipse cx="22.5" cy="36" rx="2.8" ry="1.7" fill="#fda4af" opacity="0.85" />
+          <ellipse cx="41.5" cy="36" rx="2.8" ry="1.7" fill="#fda4af" opacity="0.85" />
+          <path d="M29,36 Q32,39 35,36" fill="none" stroke="#1e1b4b" strokeWidth="1.6" strokeLinecap="round" />
+          {/* Tiny tilted Santa Hat on right star point */}
+          <path d="M35,19 C38,11 45,9 51,14 L46,22 Z" fill="#dc2626" />
+          <ellipse cx="41" cy="21" rx="7" ry="2.6" transform="rotate(24 41 21)" fill="#fffdf7" />
+          <circle cx="51.5" cy="14.5" r="2.6" fill="#fffdf7" />
         </g>
       )}
       {type === 'bauble' && (
         <g>
-          <circle cx="32" cy="8" r="3" fill="none" stroke={`url(#gold-${uid})`} strokeWidth="2" />
-          <rect x="27" y="11" width="10" height="6" rx="2" fill={`url(#gold-${uid})`} />
-          <circle cx="32" cy="36" r="19.5" fill={`url(#shine-${uid})`} stroke={`url(#gold-${uid})`} strokeWidth="1.6" />
-          <path d="M13,36 Q32,42 51,36" fill="none" stroke={`url(#gold-${uid})`} strokeWidth="2.2" />
-          <path d="M13,36 Q32,30 51,36" fill="none" stroke="#fef08a" strokeOpacity="0.5" strokeWidth="1.2" />
-          <ellipse cx="25" cy="27" rx="4.5" ry="2.6" transform="rotate(-28 25 27)" fill="rgba(255,255,255,0.65)" />
+          {/* Hand-Painted Ceramic Bauble wearing cozy Knitted Beanie */}
+          <circle cx="32" cy="7.5" r="2.8" fill="none" stroke={`url(#gold-${uid})`} strokeWidth="2" />
+          <circle cx="32" cy="39" r="18.5" fill={`url(#shine-${uid})`} stroke="#fef3c7" strokeWidth="1.5" />
+          {/* Folk ceramic scallop band */}
+          <path d="M15,44 Q23,49 32,44 Q41,49 49,44" fill="none" stroke="#fffbeb" strokeOpacity="0.85" strokeWidth="1.8" />
+          {/* Smiling storybook face */}
+          <circle cx="26" cy="37" r="2" fill="#1e1b4b" />
+          <circle cx="38" cy="37" r="2" fill="#1e1b4b" />
+          <ellipse cx="21.5" cy="40" rx="2.8" ry="1.7" fill="#fda4af" opacity="0.82" />
+          <ellipse cx="42.5" cy="40" rx="2.8" ry="1.7" fill="#fda4af" opacity="0.82" />
+          <path d="M29,40.5 Q32,43.2 35,40.5" fill="none" stroke="#1e1b4b" strokeWidth="1.6" strokeLinecap="round" />
+          {/* Knitted crimson winter beanie with fluffy cream cuff & pom-pom */}
+          <path d="M18,26 C20,14 44,14 46,26 Z" fill="#dc2626" />
+          <rect x="16" y="23" width="32" height="6.5" rx="3.2" fill="#fffaf0" stroke="#e2d9c8" strokeWidth="1" />
+          <circle cx="32" cy="13.5" r="4" fill="#fffaf0" />
         </g>
       )}
       {type === 'bell' && (
         <g>
-          <circle cx="32" cy="9" r="3" fill="none" stroke={`url(#gold-${uid})`} strokeWidth="2" />
+          {/* Carved Folk-Wood Bell + Iced Gingerbread Man charm */}
+          <circle cx="27" cy="8.5" r="2.8" fill="none" stroke={`url(#gold-${uid})`} strokeWidth="2" />
           <path
-            d="M15,47 C19,43 21,36 22,26 C22.8,18.5 41.2,18.5 42,26 C43,36 45,43 49,47 Z"
+            d="M12,46 C16,42 18,35 19,25 C20,18 34,18 35,25 C36,35 38,42 42,46 Z"
             fill={`url(#shine-${uid})`}
-            stroke={`url(#gold-${uid})`}
-            strokeWidth="1.8"
+            stroke="#fff7ed"
+            strokeWidth="1.6"
           />
-          <ellipse cx="32" cy="47.5" rx="17.5" ry="3.8" fill={`url(#gold-${uid})`} />
-          <circle cx="32" cy="51.5" r="4.2" fill="#fef08a" stroke="#b45309" strokeWidth="1" />
-          <ellipse cx="26.5" cy="17" rx="5.5" ry="3.2" transform="rotate(-18 26.5 17)" fill="#e11d48" />
-          <ellipse cx="37.5" cy="17" rx="5.5" ry="3.2" transform="rotate(18 37.5 17)" fill="#e11d48" />
-          <circle cx="32" cy="17" r="2.6" fill="#fda4af" />
+          <ellipse cx="27" cy="46.5" rx="15" ry="3.4" fill="#fffaf0" />
+          <circle cx="27" cy="50.5" r="3.6" fill="#d49c62" stroke="#78350f" strokeWidth="1" />
+          {/* Crimson felt bow */}
+          <ellipse cx="22.5" cy="17" rx="5" ry="2.8" transform="rotate(-18 22.5 17)" fill="#dc2626" />
+          <ellipse cx="31.5" cy="17" rx="5" ry="2.8" transform="rotate(18 31.5 17)" fill="#dc2626" />
+          <circle cx="27" cy="17" r="2.3" fill="#fda4af" />
+          {/* Tiny Gingerbread Man cookie charm */}
+          <circle cx="48" cy="34" r="5" fill="#c27835" stroke="#fffdf7" strokeWidth="0.9" />
+          <rect x="43.5" y="39" width="9" height="10" rx="3.5" fill="#c27835" stroke="#fffdf7" strokeWidth="0.9" />
+          <circle cx="46.3" cy="33.5" r="0.9" fill="#ffffff" />
+          <circle cx="49.7" cy="33.5" r="0.9" fill="#ffffff" />
+          <circle cx="48" cy="42.5" r="1.1" fill="#dc2626" />
+          <circle cx="48" cy="46" r="1.1" fill="#16a34a" />
         </g>
       )}
       {type === 'gift' && (
         <g>
-          <rect x="15" y="25" width="34" height="28" rx="4.5" fill={`url(#shine-${uid})`} stroke={`url(#gold-${uid})`} strokeWidth="1.6" />
-          <rect x="12.5" y="19" width="39" height="8" rx="3" fill={`url(#shine-${uid})`} stroke={`url(#gold-${uid})`} strokeWidth="1.6" />
-          <rect x="29" y="19" width="6" height="34" fill={`url(#gold-${uid})`} />
-          <rect x="15" y="36" width="34" height="5.5" fill={`url(#gold-${uid})`} />
-          <ellipse cx="26.5" cy="15.5" rx="6" ry="3.5" transform="rotate(-22 26.5 15.5)" fill={`url(#gold-${uid})`} />
-          <ellipse cx="37.5" cy="15.5" rx="6" ry="3.5" transform="rotate(22 37.5 15.5)" fill={`url(#gold-${uid})`} />
-          <circle cx="32" cy="16.5" r="2.8" fill="#fef9c3" />
+          {/* Knitted Wool Christmas Stocking with Candy Cane peeking out */}
+          <path d="M27,19 L27,11 C27,7 34,7 34,12" fill="none" stroke="#fffdf7" strokeWidth="4" strokeLinecap="round" />
+          <path d="M27,19 L27,11 C27,7 34,7 34,12" fill="none" stroke="#dc2626" strokeWidth="4" strokeDasharray="3 3" strokeLinecap="round" />
+          <path
+            d="M23,21 L43,21 L43,39 C43,49 36,54 27,54 L19,54 C12,54 10,48 13,43 C15.5,39 21,39 23,37 Z"
+            fill={`url(#shine-${uid})`}
+            stroke="#fff7ed"
+            strokeWidth="1.6"
+          />
+          <circle cx="17" cy="48" r="5" fill="#fffaf0" opacity="0.85" />
+          <rect x="20" y="17" width="26" height="8" rx="4" fill="#fffaf0" stroke="#e2d9c8" strokeWidth="1.1" />
+          <circle cx="41" cy="21" r="2.2" fill="#dc2626" />
         </g>
       )}
     </svg>

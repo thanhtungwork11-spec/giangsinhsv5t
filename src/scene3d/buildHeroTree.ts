@@ -250,13 +250,17 @@ export function buildAAAHeroChristmasTree(
   if (boughInstanced.instanceColor) boughInstanced.instanceColor.needsUpdate = true;
   group.add(boughInstanced);
 
-  // ==================== 4. INSTANCED INNER FILLER METALLIC MICRO-BAUBLES ====================
+  // ==================== 4. INSTANCED INNER FILLER FROSTED SATIN & FELT BEADS ====================
   const fillerMat = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
-    metalness: 0.88,
-    roughness: 0.16,
-    clearcoat: 0.9,
-    envMapIntensity: 2.0,
+    metalness: 0.24,
+    roughness: 0.58,
+    sheen: 0.65,
+    sheenColor: new THREE.Color(0xfffbeb),
+    sheenRoughness: 0.55,
+    bumpMap: snowBumpTex,
+    bumpScale: 0.018,
+    envMapIntensity: 1.05,
   });
   const fillerInstanced = new THREE.InstancedMesh(
     new THREE.SphereGeometry(1, 16, 14),
