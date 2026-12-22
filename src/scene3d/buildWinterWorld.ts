@@ -881,8 +881,7 @@ export function buildAAAWinterWorld(
     { pos: [0.02, 0.62, -0.14], s: 1.15, rotY: 0.75, col: '#b45309', em: '#78350f' },
   ];
   sleighGifts.forEach((sg) => {
-    const gMesh = buildAAAOrnamentMesh('gift', sg.col, sg.em, false);
-    if (gMesh.children[0]) gMesh.remove(gMesh.children[0]);
+    const gMesh = buildAAAOrnamentMesh('gift', sg.col, sg.em, false, false);
     gMesh.scale.setScalar(sg.s);
     gMesh.position.set(sg.pos[0], sg.pos[1], sg.pos[2]);
     gMesh.rotation.y = sg.rotY;

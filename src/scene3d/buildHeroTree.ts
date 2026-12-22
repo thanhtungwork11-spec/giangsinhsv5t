@@ -4,8 +4,16 @@ import { buildAAAOrnamentMesh, createFacetedDiamondStarGeometry } from './buildO
 import { mergeStaticMeshesByMaterial } from './mergeStaticMeshes';
 import { createPineFrondTextures } from './proceduralTextures';
 
+export interface BranchAnchor {
+  pos: THREE.Vector3;
+  azimuth: number;
+  tierFrac: number;
+}
+
 export interface HeroTreeController {
   group: THREE.Group;
+  branchAnchors: BranchAnchor[];
+  getBranchAnchorForSlot: (slotIndex: number, totalCount: number) => BranchAnchor;
   update: (elapsed: number) => void;
 }
 
@@ -136,9 +144,10 @@ export function buildAAAHeroChristmasTree(
   });
 
   const tierCount = isMobile ? 15 : 19;
-  // Pre-compute all branch transforms
+  // Pre-compute all branch transforms & real physical branch tip anchors for hanging wish ornaments!
   const boughTransforms: Array<{ mat: THREE.Matrix4; col: THREE.Color }> = [];
   const fillerTransforms: Array<{ mat: THREE.Matrix4; col: THREE.Color }> = [];
+  const branchAnchors: BranchAnchor[] = [];
 
   const dummy = new THREE.Object3D();
   const fillerDummy = new THREE.Object3D();
@@ -196,6 +205,18 @@ export function buildAAAHeroChristmasTree(
           c.lerp(colorFrost, 0.25);
         }
         boughTransforms.push({ mat: dummy.matrix.clone(), col: c });
+
+        // Record exact physical outer spruce branch tip coordinates so every hanging wish
+        // clasps directly onto a real 3D pine branch with zero mid-air floating!
+        if (depthLayer === 2 && t >= 0.07 && t <= 0.88) {
+          const anchorR = r + boughScale * 0.44;
+          const anchorY = by - boughScale * 0.14;
+          branchAnchors.push({
+            pos: new THREE.Vector3(Math.cos(ang) * anchorR, anchorY, Math.sin(ang) * anchorR),
+            azimuth: ang,
+            tierFrac: t,
+          });
+        }
 
         // Tuck small decorative metallic micro-baubles inside outer-mid branches
         if (depthLayer === 2 && rand() > 0.76 && t > 0.04 && t < 0.92) {
@@ -512,9 +533,7 @@ export function buildAAAHeroChristmasTree(
   ];
 
   presentConfigs.forEach((cfg, idx) => {
-    const giftObj = buildAAAOrnamentMesh('gift', cfg.col, cfg.em, false);
-    // Remove hanging wire hook on ground presents before merging
-    if (giftObj.children[0]) giftObj.remove(giftObj.children[0]);
+    const giftObj = buildAAAOrnamentMesh('gift', cfg.col, cfg.em, false, false);
     giftObj.scale.set(cfg.s[0] * 1.9, cfg.s[1] * 1.9, cfg.s[2] * 1.9);
     giftObj.position.set(
       Math.cos(cfg.ang) * cfg.r,
@@ -565,5 +584,41 @@ export function buildAAAHeroChristmasTree(
     }
   };
 
-  return { group, update };
+  /**
+   * Picks a well-distributed real physical spruce branch anchor for each wish slot
+   * using golden-angle spiral target matching against the real outer bough anchors.
+   */
+  const getBranchAnchorForSlot = (slotIndex: number, totalCount: number): BranchAnchor => {
+    const goldenAngle = 2.39996323;
+    const idx = Math.max(0, slotIndex - 1);
+    const effectiveMax = Math.max(20, totalCount + 4);
+    const rawU = ((idx * 0.6180339887) % 1 + (idx / effectiveMax) * 0.32) % 0.84;
+    const targetTier = 0.1 + rawU * 0.76;
+    const targetAngle = (idx * goldenAngle) % (Math.PI * 2);
+
+    let best = branchAnchors[0];
+    let bestScore = Infinity;
+
+    for (let i = 0; i < branchAnchors.length; i++) {
+      const a = branchAnchors[i];
+      let dAng = Math.abs(((a.azimuth - targetAngle + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      const dTier = Math.abs(a.tierFrac - targetTier);
+      // Weight height & angular match tightly so wishes spiral harmoniously across real boughs
+      const score = dTier * 3.4 + dAng * 0.65;
+      if (score < bestScore) {
+        bestScore = score;
+        best = a;
+      }
+    }
+
+    return (
+      best ?? {
+        pos: new THREE.Vector3(Math.cos(targetAngle) * 1.6, 0, Math.sin(targetAngle) * 1.6),
+        azimuth: targetAngle,
+        tierFrac: targetTier,
+      }
+    );
+  };
+
+  return { group, branchAnchors, getBranchAnchorForSlot, update };
 }

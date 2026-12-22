@@ -8,7 +8,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { COLOR_THEMES } from '../data/clubData';
 import { soundEngine } from '../lib/soundEngine';
 import { buildChiikawaFriends } from '../scene3d/buildChiikawaFriends';
-import { buildAAAHeroChristmasTree } from '../scene3d/buildHeroTree';
+import { buildAAAHeroChristmasTree, HeroTreeController } from '../scene3d/buildHeroTree';
 import { buildAAAOrnamentMesh, setSharedOrnamentBumpMap } from '../scene3d/buildOrnaments';
 import { buildAAAWinterWorld } from '../scene3d/buildWinterWorld';
 import { buildWishSignboard } from '../scene3d/buildWishSignboard';
@@ -49,31 +49,34 @@ interface OrnamentInstance {
   phase: number;
   azimuth: number;
   baseScale: number;
+  // Real 2-DOF damped physical pendulum + torsional ribbon spring state (pivoting strictly around top brass hook!)
+  swingX: number;
+  swingZ: number;
+  spinY: number;
+  velX: number;
+  velZ: number;
+  velSpinY: number;
+  omega0: number;
+  damping: number;
+  inertiaScale: number;
 }
 
 /**
- * Golden-angle conical spiral matching the exact outer bough profile of buildAAAHeroChristmasTree
- * so every wish ornament hangs naturally from a real pine branch tip without overlapping.
+ * Physical pendulum parameters per Western ornament weight class:
+ * heavier gift boxes swing slightly slower & deeper, lighter glass baubles jingle more crisply.
  */
-function computeTreeOrnamentPosition(
-  slotIndex: number,
-  totalCount: number
-): { pos: THREE.Vector3; azimuth: number } {
-  const goldenAngle = 2.39996323;
-  const idx = Math.max(0, slotIndex - 1);
-  const effectiveMax = Math.max(20, totalCount + 4);
-
-  const rawU = ((idx * 0.6180339887) % 1 + (idx / effectiveMax) * 0.32) % 0.84;
-  const u = 0.08 + rawU * 0.88;
-  const y = -2.55 + u * 6.25;
-  const tTree = THREE.MathUtils.clamp((y + 2.85) / 6.95, 0, 1);
-  const branchTipRadius = (1 - Math.pow(tTree, 0.94)) * 3.08 + 0.36;
-  const theta = idx * goldenAngle;
-
-  return {
-    pos: new THREE.Vector3(Math.cos(theta) * branchTipRadius, y, Math.sin(theta) * branchTipRadius),
-    azimuth: theta,
-  };
+function getOrnamentPhysicsParams(type: WishItem['ornament_type'], phase: number) {
+  const jitter = ((phase * 13.7) % 1) * 0.65 - 0.32;
+  if (type === 'gift') {
+    return { omega0: 5.3 + jitter, damping: 0.16, inertiaScale: 1.15 };
+  }
+  if (type === 'bell') {
+    return { omega0: 6.1 + jitter, damping: 0.15, inertiaScale: 1.04 };
+  }
+  if (type === 'star') {
+    return { omega0: 6.8 + jitter, damping: 0.14, inertiaScale: 0.96 };
+  }
+  return { omega0: 6.5 + jitter, damping: 0.145, inertiaScale: 1.02 };
 }
 
 export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
@@ -109,6 +112,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
   });
   filterRef.current = { dept: filterDepartment, q: searchQuery.trim().toLowerCase() };
 
+  const heroTreeRef = useRef<HeroTreeController | null>(null);
   const ornamentsGroupRef = useRef<THREE.Group | null>(null);
   const ornamentMapRef = useRef<Map<string, OrnamentInstance>>(new Map());
   const hitTargetsRef = useRef<THREE.Object3D[]>([]);
@@ -234,6 +238,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
 
     const heroTree = buildAAAHeroChristmasTree(isMobile, glowSpriteTex, snowDetailTex);
     scene.add(heroTree.group);
+    heroTreeRef.current = heroTree;
 
     const chiikawaFriends = buildChiikawaFriends(isMobile, snowDetailTex, requestShadowBake);
     scene.add(chiikawaFriends.group);
@@ -241,8 +246,10 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     const wishSignboard = buildWishSignboard(glowSpriteTex, snowDetailTex);
     scene.add(wishSignboard.group);
 
+    // Mount ornaments DIRECTLY inside heroTree.group so every brass hook stays 100% locked
+    // to its physical pine branch tip even while the tree sways gently in the winter breeze!
     const ornamentsGroup = new THREE.Group();
-    scene.add(ornamentsGroup);
+    heroTree.group.add(ornamentsGroup);
     ornamentsGroupRef.current = ornamentsGroup;
 
     // Bake static shadow map once everything synchronous is mounted
@@ -300,6 +307,15 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         const wId = findWishFromObject(hits[0].object);
         const found = wId ? wishLookupRef.current.get(wId) : undefined;
         if (found) {
+          if (hoveredWishId !== found.id) {
+            // Subtle tactile flick impulse when brushing across a hanging ornament!
+            const inst = ornamentMapRef.current.get(found.id);
+            if (inst) {
+              inst.velZ += (Math.sin(inst.phase * 7) >= 0 ? 1 : -1) * 2.1;
+              inst.velX -= 1.05;
+              inst.velSpinY += 2.4;
+            }
+          }
           hoveredWishId = found.id;
           if (isHoveringSignboard) {
             isHoveringSignboard = false;
@@ -345,6 +361,13 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         const wId = findWishFromObject(hits[0].object);
         const found = wId ? wishLookupRef.current.get(wId) : undefined;
         if (found) {
+          // Crisp physical tap impulse so clicking a bauble or gift makes it realistically swing outward!
+          const inst = ornamentMapRef.current.get(found.id);
+          if (inst) {
+            inst.velZ += 3.2;
+            inst.velX -= 1.8;
+            inst.velSpinY += 3.8;
+          }
           soundEngine.playOrnamentSelectSfx();
           onSelectRef.current(found);
           return;
@@ -376,60 +399,28 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     let rafId = 0;
     let isTabVisible = !document.hidden;
 
+    // Track camera spherical motion to drive authentic inertial pendulum swing when rotating screen!
+    _offset.copy(camera.position).sub(controls.target);
+    _spherical.setFromVector3(_offset);
+    let prevCamAzimuth = _spherical.theta;
+    let prevCamPolar = _spherical.phi;
+    let prevCamVelAz = 0;
+    let prevCamVelPol = 0;
+
     const animate = () => {
       if (!isTabVisible) {
         rafId = 0;
         return;
       }
       rafId = window.requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
+      const dt = Math.min(clock.getDelta(), 0.033);
+      const safeDt = Math.max(dt, 0.004);
       const elapsed = clock.getElapsedTime();
 
       winterWorld.update(elapsed);
       heroTree.update(elapsed);
       chiikawaFriends.update(elapsed);
       wishSignboard.update(elapsed);
-
-      const { dept, q } = filterRef.current;
-      const selId = selectedIdRef.current;
-      const wishLookup = wishLookupRef.current;
-
-      ornamentMapRef.current.forEach((inst) => {
-        const w = wishLookup.get(inst.wishId);
-        const matchesDept = dept === 'all' || w?.department === dept;
-        const matchesSearch =
-          !q ||
-          (w?.author_name.toLowerCase().includes(q) ?? false) ||
-          (w?.message.toLowerCase().includes(q) ?? false);
-        const isMatch = matchesDept && matchesSearch;
-
-        if (inst.flyProgress < 1) {
-          inst.flyProgress = Math.min(1, inst.flyProgress + dt * 0.92);
-          const t = 1 - Math.pow(1 - inst.flyProgress, 3);
-          _mid.copy(inst.startPos).lerp(inst.targetPos, 0.5).add(_arcLift);
-          _p1.copy(inst.startPos).lerp(_mid, t);
-          _p2.copy(_mid).lerp(inst.targetPos, t);
-          inst.group.position.copy(_p1.lerp(_p2, t));
-        } else {
-          const gentleBob = Math.sin(elapsed * 1.6 + inst.phase) * 0.025;
-          inst.group.position.set(inst.targetPos.x, inst.targetPos.y + gentleBob, inst.targetPos.z);
-        }
-
-        inst.group.rotation.y =
-          -inst.azimuth + Math.PI / 2 + Math.sin(elapsed * 0.9 + inst.phase) * 0.16;
-        inst.group.rotation.z = Math.sin(elapsed * 1.45 + inst.phase) * 0.065;
-        inst.group.rotation.x = Math.cos(elapsed * 1.2 + inst.phase) * 0.045;
-
-        const isHovered = hoveredWishId === inst.wishId;
-        const isSelected = selId === inst.wishId;
-        let goalScale = isMatch ? 1.24 : 0.45;
-        if (isSelected) goalScale = 1.68 + Math.sin(elapsed * 5) * 0.07;
-        else if (isHovered) goalScale = 1.52;
-        else if (q && isMatch) goalScale = 1.55 + Math.sin(elapsed * 4) * 0.08;
-
-        inst.baseScale += (goalScale - inst.baseScale) * 0.14;
-        inst.group.scale.setScalar(inst.baseScale);
-      });
 
       if (cameraGoalAzimuthRef.current !== null) {
         controls.autoRotate = false;
@@ -446,10 +437,110 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
           camera.position.copy(controls.target).add(_offset);
         }
       } else {
-        controls.autoRotate = interactiveRef.current && !selId;
+        controls.autoRotate = interactiveRef.current && !selectedIdRef.current;
       }
 
       controls.update();
+
+      // Measure real camera angular velocity & angular acceleration (from mouse drag, touch swipe, or orbit flick!)
+      _offset.copy(camera.position).sub(controls.target);
+      _spherical.setFromVector3(_offset);
+      let dAz = _spherical.theta - prevCamAzimuth;
+      while (dAz > Math.PI) dAz -= Math.PI * 2;
+      while (dAz < -Math.PI) dAz += Math.PI * 2;
+      const dPol = _spherical.phi - prevCamPolar;
+
+      const rawVelAz = THREE.MathUtils.clamp(dAz / safeDt, -7.5, 7.5);
+      const rawVelPol = THREE.MathUtils.clamp(dPol / safeDt, -5.0, 5.0);
+      // Subtract gentle steady autoRotate drift (~0.042 rad/s) so ambient rest stays calm, while
+      // user dragging/spinning injects crisp, immediately visible inertial swing!
+      const autoDrift = controls.autoRotate ? -0.042 : 0;
+      const userVelAz = rawVelAz - autoDrift;
+      const camAccAz = THREE.MathUtils.clamp((userVelAz - prevCamVelAz) / safeDt, -26, 26);
+      const camAccPol = THREE.MathUtils.clamp((rawVelPol - prevCamVelPol) / safeDt, -18, 18);
+
+      prevCamAzimuth = _spherical.theta;
+      prevCamPolar = _spherical.phi;
+      prevCamVelAz = userVelAz;
+      prevCamVelPol = rawVelPol;
+
+      const { dept, q } = filterRef.current;
+      const selId = selectedIdRef.current;
+      const wishLookup = wishLookupRef.current;
+
+      ornamentMapRef.current.forEach((inst) => {
+        const w = wishLookup.get(inst.wishId);
+        const matchesDept = dept === 'all' || w?.department === dept;
+        const matchesSearch =
+          !q ||
+          (w?.author_name.toLowerCase().includes(q) ?? false) ||
+          (w?.message.toLowerCase().includes(q) ?? false);
+        const isMatch = matchesDept && matchesSearch;
+
+        if (inst.flyProgress < 1) {
+          inst.flyProgress = Math.min(1, inst.flyProgress + safeDt * 0.92);
+          const t = 1 - Math.pow(1 - inst.flyProgress, 3);
+          _mid.copy(inst.startPos).lerp(inst.targetPos, 0.5).add(_arcLift);
+          _p1.copy(inst.startPos).lerp(_mid, t);
+          _p2.copy(_mid).lerp(inst.targetPos, t);
+          inst.group.position.copy(_p1.lerp(_p2, t));
+          // Inject lively settling swing right as the newly hung gift catches the pine branch!
+          if (inst.flyProgress >= 1) {
+            inst.velZ += 3.6;
+            inst.velX -= 1.9;
+            inst.velSpinY += 4.2;
+          }
+        } else {
+          // 100% LOCKED to the physical spruce branch anchor — NEVER floats off the tree!
+          inst.group.position.copy(inst.targetPos);
+        }
+
+        // ---- 2-DOF DAMPED PENDULUM + TORSIONAL RIBBON PHYSICS (AROUND TOP BRASS HOOK PIVOT) ----
+        const k = inst.omega0 * inst.omega0;
+        const c = 2 * inst.damping * inst.omega0;
+        const mScale = inst.inertiaScale;
+
+        // Subtle continuous winter mountain breeze (pure rotational sway around hook, zero vertical drift)
+        const breezeZ = Math.sin(elapsed * 1.4 + inst.phase) * 0.16;
+        const breezeX = Math.cos(elapsed * 1.15 + inst.phase * 1.3) * 0.08;
+
+        // Tangential inertial swing from horizontal screen rotation + centrifugal outward lift (-X swings body toward +Z outward!)
+        const torqueZ =
+          (-camAccAz * 0.42 - userVelAz * 2.15) * mScale + breezeZ;
+        const centrifugalX = -Math.min(userVelAz * userVelAz, 16) * 0.24 * mScale;
+        const pitchPol = (camAccPol * 0.34 + rawVelPol * 1.65) * Math.cos(inst.azimuth - _spherical.theta) * mScale;
+        const torqueX = centrifugalX + pitchPol + breezeX;
+        const torqueSpin = (-userVelAz * 1.9 - camAccAz * 0.25) * mScale + Math.sin(elapsed * 0.9 + inst.phase) * 0.12;
+
+        // Semi-implicit Euler pendulum integration
+        const accZ = -k * Math.sin(inst.swingZ) - c * inst.velZ + torqueZ;
+        const accX = -k * Math.sin(inst.swingX) - c * inst.velX + torqueX;
+        const accSpin = -(k * 0.42) * inst.spinY - (c * 0.85) * inst.velSpinY + torqueSpin;
+
+        inst.velZ += accZ * safeDt;
+        inst.velX += accX * safeDt;
+        inst.velSpinY += accSpin * safeDt;
+
+        inst.swingZ = THREE.MathUtils.clamp(inst.swingZ + inst.velZ * safeDt, -0.68, 0.68);
+        inst.swingX = THREE.MathUtils.clamp(inst.swingX + inst.velX * safeDt, -0.64, 0.24);
+        inst.spinY = THREE.MathUtils.clamp(inst.spinY + inst.velSpinY * safeDt, -0.85, 0.85);
+
+        // Apply physical rotation in ornament's outward-facing branch coordinate frame
+        inst.group.rotation.order = 'YXZ';
+        inst.group.rotation.y = -inst.azimuth + Math.PI / 2 + inst.spinY;
+        inst.group.rotation.x = inst.swingX;
+        inst.group.rotation.z = inst.swingZ;
+
+        const isHovered = hoveredWishId === inst.wishId;
+        const isSelected = selId === inst.wishId;
+        let goalScale = isMatch ? 1.18 : 0.46;
+        if (isSelected) goalScale = 1.56 + Math.sin(elapsed * 5) * 0.06;
+        else if (isHovered) goalScale = 1.42;
+        else if (q && isMatch) goalScale = 1.46 + Math.sin(elapsed * 4) * 0.07;
+
+        inst.baseScale += (goalScale - inst.baseScale) * 0.14;
+        inst.group.scale.setScalar(inst.baseScale);
+      });
 
       bloomPass.enabled = highQualityRef.current;
       composer.render();
@@ -495,6 +586,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
       domEl.removeEventListener('pointermove', handlePointerMove);
       domEl.removeEventListener('pointerup', handlePointerUp);
       shadowNeedsUpdateRef.current = null;
+      heroTreeRef.current = null;
       controls.dispose();
       chiikawaFriends.dispose();
       wishSignboard.dispose();
@@ -511,10 +603,11 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     };
   }, []);
 
-  // Sync dynamic wishes into AAA PBR 3D ornaments on the tree + rebuild flat hit target list
+  // Sync dynamic wishes into AAA PBR 3D Western baubles & gifts hooked directly onto real spruce branches!
   useEffect(() => {
     const group = ornamentsGroupRef.current;
-    if (!group) return;
+    const heroTree = heroTreeRef.current;
+    if (!group || !heroTree) return;
 
     const activeIds = new Set(wishes.map((w) => w.id));
     let changed = false;
@@ -529,7 +622,9 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
 
     wishes.forEach((w, idx) => {
       const slot = w.slot_index || idx + 1;
-      const { pos: targetPos, azimuth } = computeTreeOrnamentPosition(slot, wishes.length);
+      const anchor = heroTree.getBranchAnchorForSlot(slot, wishes.length);
+      const targetPos = anchor.pos.clone();
+      const azimuth = anchor.azimuth;
       const existing = ornamentMapRef.current.get(w.id);
 
       if (existing) {
@@ -537,7 +632,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         existing.azimuth = azimuth;
       } else {
         const theme = COLOR_THEMES[w.color_theme] || COLOR_THEMES.gold;
-        const meshGroup = buildAAAOrnamentMesh(w.ornament_type, theme.hex, theme.emissiveHex, true);
+        const meshGroup = buildAAAOrnamentMesh(w.ornament_type, theme.hex, theme.emissiveHex, true, true);
         meshGroup.userData = { wishId: w.id };
 
         const hitChild = meshGroup.children.find((c) => c.userData?.isHitTarget) ?? null;
@@ -548,8 +643,13 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
           : targetPos.clone();
 
         meshGroup.position.copy(startPos);
+        meshGroup.rotation.order = 'YXZ';
+        meshGroup.rotation.y = -azimuth + Math.PI / 2;
         group.add(meshGroup);
         changed = true;
+
+        const phase = (slot * 1.37) % (Math.PI * 2);
+        const phys = getOrnamentPhysicsParams(w.ornament_type, phase);
 
         ornamentMapRef.current.set(w.id, {
           wishId: w.id,
@@ -558,9 +658,18 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
           targetPos,
           startPos,
           flyProgress: shouldFlyIn ? 0 : 1,
-          phase: (slot * 1.37) % (Math.PI * 2),
+          phase,
           azimuth,
-          baseScale: shouldFlyIn ? 0.2 : 1,
+          baseScale: shouldFlyIn ? 0.2 : 1.18,
+          swingX: 0,
+          swingZ: 0,
+          spinY: 0,
+          velX: 0,
+          velZ: 0,
+          velSpinY: 0,
+          omega0: phys.omega0,
+          damping: phys.damping,
+          inertiaScale: phys.inertiaScale,
         });
 
         if (flyingWishId === w.id) {
