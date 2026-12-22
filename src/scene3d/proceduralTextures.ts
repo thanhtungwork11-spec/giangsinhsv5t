@@ -144,11 +144,11 @@ export function createPineFrondTextures(): { map: THREE.CanvasTexture; bumpMap: 
         const nx = bx + Math.cos(nAng) * nL;
         const ny = by + Math.sin(nAng) * nL;
 
-        const isFrosted = t > 0.62 && Math.random() > 0.36;
+        const isFrosted = t > 0.78 && Math.random() > 0.58;
         const grad = ctx.createLinearGradient(bx, by, nx, ny);
         grad.addColorStop(0, '#0a291c');
         grad.addColorStop(0.55, '#134e35');
-        grad.addColorStop(1, isFrosted ? '#dcebf7' : '#1f6f4a');
+        grad.addColorStop(1, isFrosted ? '#cfe2f2' : '#1f6f4a');
 
         ctx.strokeStyle = grad;
         ctx.lineWidth = 2.5;

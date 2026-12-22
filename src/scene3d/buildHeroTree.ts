@@ -194,25 +194,23 @@ export function buildAAAHeroChristmasTree(
         `#include <color_fragment>
         vec3 sW = normalize(vSnowWorldNormal);
         if (!gl_FrontFacing) sW = -sW;
-        float sUp = smoothstep(0.05, 0.72, sW.y);
-        // Pine frond texture runs y = 0 at inner stem base -> y = 1 at outer feathery tip
-        float sTip = smoothstep(0.32, 0.94, vSnowUv.y);
-        // Organic non-clumpy snow drift variation across the tree crown & tiers
+        // Moderate, tasteful snow dusting ONLY on top-facing outer pine tips so rich emerald green shines!
+        float sUp = smoothstep(0.34, 0.86, sW.y);
+        float sTip = smoothstep(0.58, 0.97, vSnowUv.y);
         float sDrift = 0.5 + 0.5 * sin(vSnowWorldPos.x * 2.1 + vSnowWorldPos.z * 1.9 + vSnowWorldPos.y * 1.35)
                      * cos(vSnowWorldPos.z * 2.7 - vSnowWorldPos.x * 1.55);
-        float sHeight = mix(0.62, 1.12, smoothstep(-2.85, 3.7, vSnowWorldPos.y));
-        float sAmount = clamp((sUp * 0.78 + sTip * 0.36) * sTip * (0.55 + 0.52 * sDrift) * sHeight, 0.0, 0.84);
-        // Harmonious moonlit Alpine snow tint matching snowbanks & chalet roofs (linear color space!)
-        vec3 sAlpineSnow = vec3(0.72, 0.82, 0.95);
+        float sHeight = mix(0.42, 0.96, smoothstep(-2.4, 3.8, vSnowWorldPos.y));
+        float sAmount = clamp((sUp * 0.72 + sTip * 0.16) * sTip * (0.42 + 0.58 * sDrift) * sHeight, 0.0, 0.58);
+        vec3 sAlpineSnow = vec3(0.74, 0.83, 0.95);
         diffuseColor.rgb = mix(diffuseColor.rgb, sAlpineSnow, sAmount);`
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-        roughnessFactor = mix(roughnessFactor, 0.86, sAmount * 0.55);`
+        roughnessFactor = mix(roughnessFactor, 0.84, sAmount * 0.45);`
       );
   };
-  boughMat.customProgramCacheKey = () => 'nordic-pine-snow-v1';
+  boughMat.customProgramCacheKey = () => 'nordic-pine-snow-v2';
 
   const tierCount = isMobile ? 18 : 19;
   // Pre-compute all branch transforms & real physical branch tip anchors!
