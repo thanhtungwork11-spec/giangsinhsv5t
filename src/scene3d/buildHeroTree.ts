@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildAAAOrnamentMesh, createFacetedDiamondStarGeometry } from './buildOrnaments';
+import {
+  buildAAAOrnamentMesh,
+  createFacetedDiamondStarGeometry,
+  GiftWrapVariant,
+} from './buildOrnaments';
 import { mergeStaticMeshesByMaterial } from './mergeStaticMeshes';
 import { createPineFrondTextures } from './proceduralTextures';
 
@@ -18,20 +22,23 @@ export interface HeroTreeController {
 }
 
 /**
- * Creates a 3D crossed-V curved pine bough geometry (3 intersecting curved planes)
- * so every instanced pine branch has lush volumetric depth from all viewing angles.
+ * Creates a soft, full, gently downward-arching 3D pine bough geometry (3 intersecting curved planes)
+ * so branches drape naturally like a lush snow-laden Nordic Fir instead of poking out sharply!
  */
 function createVolumetricBoughGeometry(): THREE.BufferGeometry {
   const makeCurvedCard = (rotZ: number, tiltX: number) => {
-    const geom = new THREE.PlaneGeometry(0.72, 1.05, 3, 5);
-    // Shift origin exactly to base of branch stem so y >= 0 everywhere (prevents Math.pow negative NaN!)
-    geom.translate(0, 0.525, 0);
+    const geom = new THREE.PlaneGeometry(0.82, 0.88, 3, 5);
+    // Shift origin to base of branch stem so y >= 0 everywhere (prevents Math.pow negative NaN!)
+    geom.translate(0, 0.44, 0);
     const pos = geom.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
       const y = Math.max(0, pos.getY(i));
-      // Natural downward arch along branch length + slight cup across width
-      const droopZ = -Math.pow(y, 1.75) * 0.22 - Math.abs(x) * 0.08;
+      // Graceful downward arch & tucked rounded tip so pine fronds drape softly!
+      const frac = y / 0.88;
+      const taperX = x * (1.0 - frac * frac * 0.28);
+      const droopZ = -Math.pow(frac, 1.7) * 0.34 - Math.abs(x) * 0.09;
+      pos.setX(i, taperX);
       pos.setZ(i, droopZ);
     }
     geom.rotateZ(rotZ);
@@ -41,14 +48,76 @@ function createVolumetricBoughGeometry(): THREE.BufferGeometry {
   };
 
   const p1 = makeCurvedCard(0, 0);
-  const p2 = makeCurvedCard(0.48, 0.14);
-  const p3 = makeCurvedCard(-0.48, 0.14);
+  const p2 = makeCurvedCard(0.46, 0.16);
+  const p3 = makeCurvedCard(-0.46, 0.16);
 
   const merged = BufferGeometryUtils.mergeGeometries([p1, p2, p3], false);
   p1.dispose();
   p2.dispose();
   p3.dispose();
   return merged;
+}
+
+/**
+ * Creates a soft organic feathered alpha mask so branch snow layers blend seamlessly
+ * into the dark emerald pine needles like real fallen Alpine snow (zero hard cotton-ball edges!).
+ */
+function createSnowDrapeAlphaMap(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, 128, 128);
+
+  // Soft irregular snow drift lobes mimicking snow clinging across clustered pine needles
+  const blobs = [
+    [64, 58, 44, 30, 0.96],
+    [40, 66, 28, 20, 0.88],
+    [88, 66, 28, 20, 0.88],
+    [64, 86, 36, 18, 0.92],
+    [48, 44, 24, 16, 0.75],
+    [80, 44, 24, 16, 0.75],
+    [28, 82, 18, 12, 0.72],
+    [100, 82, 18, 12, 0.72],
+  ];
+  blobs.forEach(([x, y, rx, ry, alpha]) => {
+    const grad = ctx.createRadialGradient(x, y, 2, x, y, Math.max(rx, ry));
+    grad.addColorStop(0, `rgba(255,255,255,${alpha})`);
+    grad.addColorStop(0.62, `rgba(255,255,255,${(alpha * 0.65).toFixed(2)})`);
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(1, ry / rx);
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+  });
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Creates a thin, wide, gently arched snow shelf draped naturally atop a pine bough!
+ */
+function createBranchSnowDrapeGeometry(): THREE.BufferGeometry {
+  const geom = new THREE.PlaneGeometry(0.62, 0.46, 5, 4);
+  geom.rotateX(-Math.PI / 2);
+  geom.translate(0, 0.03, 0.22);
+  const pos = geom.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    // Gentle convex snow puff down the centerline + soft downward droop along outer branch tip
+    const domeY = Math.max(0, 1 - (x * x) / 0.11) * 0.055;
+    const tipDroop = Math.max(0, z) * 0.24;
+    pos.setY(i, 0.02 + domeY - tipDroop);
+  }
+  geom.computeVertexNormals();
+  return geom;
 }
 
 /**
@@ -144,12 +213,14 @@ export function buildAAAHeroChristmasTree(
   });
 
   const tierCount = isMobile ? 18 : 19;
-  // Pre-compute all branch transforms & real physical branch tip anchors for hanging wish ornaments!
+  // Pre-compute all branch transforms, sculpted snow blankets & real physical branch tip anchors!
   const boughTransforms: Array<{ mat: THREE.Matrix4; col: THREE.Color }> = [];
+  const snowCushionTransforms: THREE.Matrix4[] = [];
   const fillerTransforms: Array<{ mat: THREE.Matrix4; col: THREE.Color }> = [];
   const branchAnchors: BranchAnchor[] = [];
 
   const dummy = new THREE.Object3D();
+  const snowDummy = new THREE.Object3D();
   const fillerDummy = new THREE.Object3D();
   // Balanced tint multipliers (multiplied against pineMap's deep emerald needles -> rich Nordic fir green!)
   const colorInner = new THREE.Color(0x3b7a57);
@@ -183,34 +254,56 @@ export function buildAAAHeroChristmasTree(
       for (let depthLayer = 0; depthLayer < 3; depthLayer++) {
         if (isMobile && depthLayer === 0 && b % 4 === 0) continue;
         const dFrac = depthLayer / 2; // 0 inner -> 1 outer tip
-        const r = maxRadius * (0.28 + dFrac * 0.54) + (rand() - 0.5) * 0.1;
-        const ang = baseAngle + (rand() - 0.5) * 0.22;
-        const by = y - dFrac * 0.15 + (rand() - 0.5) * 0.08;
+        // Tighter, softer radial profile so outer branches curve smoothly along the cone without spiky protrusions!
+        const r = maxRadius * (0.26 + dFrac * 0.48) + (rand() - 0.5) * 0.05;
+        const ang = baseAngle + (rand() - 0.5) * 0.18;
+        const by = y - dFrac * 0.18 + (rand() - 0.5) * 0.06;
 
         dummy.position.set(Math.cos(ang) * r, by, Math.sin(ang) * r);
         dummy.rotation.set(0, 0, 0);
+        // Stronger natural downward snow-heavy drape (~36°–44° downward instead of poking straight out!)
         dummy.lookAt(
-          Math.cos(ang) * (r + 1.5),
-          by - (0.42 + dFrac * 0.38),
-          Math.sin(ang) * (r + 1.5)
+          Math.cos(ang) * (r + 1.25),
+          by - (0.78 + dFrac * 0.48),
+          Math.sin(ang) * (r + 1.25)
         );
         dummy.rotateX(Math.PI / 2);
 
-        const boughScale = (0.56 + (1 - t) * 0.52) * (0.8 + dFrac * 0.24);
-        dummy.scale.set(boughScale * 1.05, boughScale, boughScale);
+        const boughScale = (0.52 + (1 - t) * 0.44) * (0.82 + dFrac * 0.2);
+        dummy.scale.set(boughScale * 1.12, boughScale * 0.94, boughScale);
         dummy.updateMatrix();
 
         const c = colorInner.clone().lerp(colorOuter, dFrac);
-        if (dFrac > 0.85 && rand() > 0.6) {
-          c.lerp(colorFrost, 0.25);
+        // Subtle frosted snow-dusted needle sheen on outer boughs blending cleanly with 3D snow blankets
+        if (dFrac > 0.85 && rand() > 0.32) {
+          c.lerp(colorFrost, 0.34);
         }
         boughTransforms.push({ mat: dummy.matrix.clone(), col: c });
 
-        // Record exact OUTERMOST spruce branch tip coordinates so every hanging wish ornament
-        // clears the dense green pine needles cleanly (0% occlusion!) while clasping onto a real twig!
+        // Drape thin, natural feathered Alpine snow ledges resting atop upper pine boughs!
+        const snowChance = depthLayer === 2 ? (t > 0.32 ? 0.54 : 0.44) : depthLayer === 1 ? 0.18 : 0;
+        if (snowChance > 0 && rand() < snowChance && t < 0.96) {
+          const sr = r + boughScale * 0.18;
+          const sy = by + 0.045;
+          snowDummy.position.set(Math.cos(ang) * sr, sy, Math.sin(ang) * sr);
+          snowDummy.rotation.set(0, 0, 0);
+          // Rest nearly horizontal along the upper shelf of the pine branch (NOT facing camera like a ball!)
+          snowDummy.lookAt(
+            Math.cos(ang) * (sr + 1.4),
+            sy - (0.14 + dFrac * 0.12),
+            Math.sin(ang) * (sr + 1.4)
+          );
+          const sc = boughScale * (0.78 + rand() * 0.32);
+          snowDummy.scale.set(sc * 1.15, sc * 0.9, sc * 1.05);
+          snowDummy.updateMatrix();
+          snowCushionTransforms.push(snowDummy.matrix.clone());
+        }
+
+        // Record exact OUTERMOST spruce branch tip coordinates matching the softer draped cone
+        // so every hanging wish ornament stays 100% clear of the pine needles & snow blankets!
         if (depthLayer === 2 && t >= 0.08 && t <= 0.86) {
-          const anchorR = r + boughScale * 0.92;
-          const anchorY = by - boughScale * 0.24;
+          const anchorR = r + boughScale * 0.82;
+          const anchorY = by - boughScale * 0.34;
           branchAnchors.push({
             pos: new THREE.Vector3(Math.cos(ang) * anchorR, anchorY, Math.sin(ang) * anchorR),
             azimuth: ang,
@@ -218,12 +311,12 @@ export function buildAAAHeroChristmasTree(
           });
         }
 
-        // Tuck small decorative metallic micro-baubles inside outer-mid branches
-        if (depthLayer === 2 && rand() > 0.76 && t > 0.04 && t < 0.92) {
-          const decR = r + boughScale * 0.55;
+        // Tuck small decorative frosted filler beads inside outer-mid branches
+        if (depthLayer === 2 && rand() > 0.78 && t > 0.04 && t < 0.92) {
+          const decR = r + boughScale * 0.5;
           fillerDummy.position.set(
             Math.cos(ang + 0.09) * decR,
-            by - boughScale * 0.22,
+            by - boughScale * 0.28,
             Math.sin(ang + 0.09) * decR
           );
           fillerDummy.rotation.set(0, 0, 0);
@@ -249,6 +342,38 @@ export function buildAAAHeroChristmasTree(
   boughInstanced.instanceMatrix.needsUpdate = true;
   if (boughInstanced.instanceColor) boughInstanced.instanceColor.needsUpdate = true;
   group.add(boughInstanced);
+
+  // ==================== 3. INSTANCED FEATHERED ALPINE SNOW DRAPES RESTING ON PINE BOUGHS ====================
+  const snowDrapeGeom = createBranchSnowDrapeGeometry();
+  const snowAlphaMap = createSnowDrapeAlphaMap();
+  const branchSnowMat = new THREE.MeshPhysicalMaterial({
+    color: 0xe2eeff,
+    alphaMap: snowAlphaMap,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    emissive: 0x102342,
+    emissiveIntensity: 0.14,
+    roughness: 0.78,
+    metalness: 0.02,
+    sheen: 0.55,
+    sheenColor: new THREE.Color(0xe0f2fe),
+    sheenRoughness: 0.58,
+    bumpMap: snowBumpTex,
+    bumpScale: 0.025,
+  });
+  const snowCushionInstanced = new THREE.InstancedMesh(
+    snowDrapeGeom,
+    branchSnowMat,
+    snowCushionTransforms.length
+  );
+  snowCushionInstanced.castShadow = false;
+  snowCushionInstanced.receiveShadow = true;
+  snowCushionInstanced.renderOrder = 1;
+  snowCushionTransforms.forEach((mat, idx) => snowCushionInstanced.setMatrixAt(idx, mat));
+  snowCushionInstanced.instanceMatrix.needsUpdate = true;
+  group.add(snowCushionInstanced);
 
   // ==================== 4. INSTANCED INNER FILLER FROSTED SATIN & FELT BEADS ====================
   const fillerMat = new THREE.MeshPhysicalMaterial({
@@ -293,8 +418,8 @@ export function buildAAAHeroChristmasTree(
 
     const y0 = -2.68 + u0 * 6.65;
     const y1 = -2.68 + u1 * 6.65;
-    const r0 = (1 - Math.pow(u0, 0.94)) * 2.86 + 0.22;
-    const r1 = (1 - Math.pow(u1, 0.94)) * 2.86 + 0.22;
+    const r0 = (1 - Math.pow(u0, 0.94)) * 2.68 + 0.22;
+    const r1 = (1 - Math.pow(u1, 0.94)) * 2.68 + 0.22;
 
     const pStart = new THREE.Vector3(Math.cos(a0) * r0, y0, Math.sin(a0) * r0);
     const pEnd = new THREE.Vector3(Math.cos(a1) * r1, y1, Math.sin(a1) * r1);
@@ -521,23 +646,28 @@ export function buildAAAHeroChristmasTree(
 
   group.add(topperGroup);
 
-  // ==================== 7. LUXURY PRESENTS AROUND THE TREE SKIRT (MERGED STATIC DRAW CALLS!) ====================
+  // ==================== 7. CLASSIC PATTERNED CHRISTMAS PRESENTS AROUND THE TREE SKIRT ====================
   const presentsGroup = new THREE.Group();
-  const presentConfigs = [
-    { ang: 0.38, r: 2.86, s: [1.35, 1.15, 1.35], col: '#b91c1c', em: '#7f1d1d' },
-    { ang: 0.78, r: 3.12, s: [1.5, 0.92, 1.18], col: '#1e3a8a', em: '#172554' },
-    { ang: 1.25, r: 2.78, s: [1.12, 1.4, 1.12], col: '#065f46', em: '#022c22' },
-    { ang: 1.88, r: 2.95, s: [1.38, 1.08, 1.38], col: '#6b21a8', em: '#3b0764' },
-    { ang: 2.48, r: 3.08, s: [1.25, 1.18, 1.25], col: '#b45309', em: '#78350f' },
-    { ang: 3.15, r: 2.82, s: [1.55, 0.88, 1.28], col: '#9f1239', em: '#4c0519' },
-    { ang: 3.85, r: 2.96, s: [1.18, 1.32, 1.18], col: '#0f766e', em: '#042f2e' },
-    { ang: 4.52, r: 3.1, s: [1.42, 1.02, 1.32], col: '#1d4ed8', em: '#1e3a8a' },
-    { ang: 5.18, r: 2.88, s: [1.3, 1.14, 1.3], col: '#be123c', em: '#881337' },
-    { ang: 5.82, r: 3.06, s: [1.15, 0.96, 1.45], col: '#047857', em: '#064e3b' },
+  const presentConfigs: Array<{
+    ang: number;
+    r: number;
+    s: [number, number, number];
+    wrap: GiftWrapVariant;
+  }> = [
+    { ang: 0.38, r: 2.84, s: [1.35, 1.15, 1.35], wrap: 'red-stars' },
+    { ang: 0.78, r: 3.1, s: [1.5, 0.92, 1.18], wrap: 'white-stars' },
+    { ang: 1.25, r: 2.76, s: [1.12, 1.4, 1.12], wrap: 'green-snowflakes' },
+    { ang: 1.88, r: 2.94, s: [1.38, 1.08, 1.38], wrap: 'red-dots' },
+    { ang: 2.48, r: 3.06, s: [1.25, 1.18, 1.25], wrap: 'white-stars' },
+    { ang: 3.15, r: 2.8, s: [1.55, 0.88, 1.28], wrap: 'green-snowflakes' },
+    { ang: 3.85, r: 2.94, s: [1.18, 1.32, 1.18], wrap: 'red-stars' },
+    { ang: 4.52, r: 3.08, s: [1.42, 1.02, 1.32], wrap: 'white-stars' },
+    { ang: 5.18, r: 2.86, s: [1.3, 1.14, 1.3], wrap: 'green-snowflakes' },
+    { ang: 5.82, r: 3.04, s: [1.15, 0.96, 1.45], wrap: 'red-dots' },
   ];
 
   presentConfigs.forEach((cfg, idx) => {
-    const giftObj = buildAAAOrnamentMesh('gift', cfg.col, cfg.em, false, false);
+    const giftObj = buildAAAOrnamentMesh('gift', '#ffffff', '#000000', false, false, cfg.wrap);
     giftObj.scale.set(cfg.s[0] * 1.9, cfg.s[1] * 1.9, cfg.s[2] * 1.9);
     giftObj.position.set(
       Math.cos(cfg.ang) * cfg.r,

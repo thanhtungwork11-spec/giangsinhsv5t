@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildAAAOrnamentMesh } from './buildOrnaments';
+import { buildAAAOrnamentMesh, GiftWrapVariant } from './buildOrnaments';
 import { mergeStaticMeshesByMaterial } from './mergeStaticMeshes';
 import { createMoonTexture, createSnowflakeAtlasTexture } from './proceduralTextures';
 
@@ -873,13 +873,18 @@ export function buildAAAWinterWorld(
   railR.position.z = -0.35;
   sleigh.add(runner1, runner2, sleighBody, sleighBack, railL, railR);
 
-  const sleighGifts = [
-    { pos: [-0.22, 0.56, -0.1], s: 1.55, rotY: 0.2, col: '#065f46', em: '#022c22' },
-    { pos: [0.16, 0.52, 0.12], s: 1.35, rotY: -0.4, col: '#1d4ed8', em: '#172554' },
-    { pos: [0.02, 0.62, -0.14], s: 1.15, rotY: 0.75, col: '#b45309', em: '#78350f' },
+  const sleighGifts: Array<{
+    pos: [number, number, number];
+    s: number;
+    rotY: number;
+    wrap: GiftWrapVariant;
+  }> = [
+    { pos: [-0.22, 0.56, -0.1], s: 1.55, rotY: 0.2, wrap: 'green-snowflakes' },
+    { pos: [0.16, 0.52, 0.12], s: 1.35, rotY: -0.4, wrap: 'white-stars' },
+    { pos: [0.02, 0.62, -0.14], s: 1.15, rotY: 0.75, wrap: 'red-dots' },
   ];
   sleighGifts.forEach((sg) => {
-    const gMesh = buildAAAOrnamentMesh('gift', sg.col, sg.em, false, false);
+    const gMesh = buildAAAOrnamentMesh('gift', '#ffffff', '#000000', false, false, sg.wrap);
     gMesh.scale.setScalar(sg.s);
     gMesh.position.set(sg.pos[0], sg.pos[1], sg.pos[2]);
     gMesh.rotation.y = sg.rotY;

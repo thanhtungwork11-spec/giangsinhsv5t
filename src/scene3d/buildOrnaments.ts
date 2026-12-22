@@ -872,6 +872,229 @@ function buildStorybookFace(p: SharedOrnamentPool, zSurface: number, spread = 0.
   return face;
 }
 
+export type GiftWrapVariant = 'white-stars' | 'green-snowflakes' | 'red-stars' | 'red-dots';
+
+interface GiftWrapMaterials {
+  boxMat: THREE.MeshPhysicalMaterial;
+  ribbonMat: THREE.MeshPhysicalMaterial;
+}
+
+let giftWrapPool: Record<GiftWrapVariant, GiftWrapMaterials> | null = null;
+
+/**
+ * Generates crisp seamless PBR wrapping-paper textures & satin ribbon materials modeled directly
+ * after the user's Christmas_Gifts_BaseColor.png reference:
+ *  - 'white-stars': Snow-white paper with bright crimson 5-point stars + crimson satin ribbon
+ *  - 'green-snowflakes': Deep forest evergreen paper with white hexagonal snowflakes & snow dots + crimson ribbon
+ *  - 'red-stars': Rich Santa crimson paper with bright ruby 5-point stars + forest-green satin ribbon
+ *  - 'red-dots': Festive crimson paper with crisp white snow polka dots + evergreen/gold satin ribbon
+ */
+function getGiftWrapMaterials(variant: GiftWrapVariant): GiftWrapMaterials {
+  if (giftWrapPool) return giftWrapPool[variant];
+
+  // Shared subtle kraft/wrapping paper micro-grain bump map (NoColorSpace)
+  const paperBumpC = document.createElement('canvas');
+  paperBumpC.width = 256;
+  paperBumpC.height = 256;
+  const pbctx = paperBumpC.getContext('2d')!;
+  pbctx.fillStyle = '#808080';
+  pbctx.fillRect(0, 0, 256, 256);
+  let pSeed = 3319;
+  const pRand = () => {
+    pSeed = (pSeed * 1664525 + 1013904223) >>> 0;
+    return pSeed / 4294967296;
+  };
+  for (let i = 0; i < 900; i++) {
+    pbctx.fillStyle = pRand() > 0.5 ? '#969696' : '#6c6c6c';
+    pbctx.fillRect(pRand() * 256, pRand() * 256, 1 + pRand() * 3, 1 + pRand() * 2);
+  }
+  const paperBump = new THREE.CanvasTexture(paperBumpC);
+  paperBump.wrapS = THREE.RepeatWrapping;
+  paperBump.wrapT = THREE.RepeatWrapping;
+  paperBump.repeat.set(2, 2);
+  paperBump.needsUpdate = true;
+
+  const drawStar5 = (ctx: CanvasRenderingContext2D, cx: number, cy: number, outerR: number, color: string) => {
+    const innerR = outerR * 0.42;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = (i * Math.PI) / 5 - Math.PI / 2;
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  };
+
+  const drawSnowflake6 = (ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, color: string) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1.5, r * 0.14);
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 6; k++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+      ctx.moveTo(-r * 0.28, -r * 0.58);
+      ctx.lineTo(0, -r * 0.42);
+      ctx.lineTo(r * 0.28, -r * 0.58);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  const makeWrapTex = (drawFn: (ctx: CanvasRenderingContext2D, S: number) => void) => {
+    const S = 512;
+    const c = document.createElement('canvas');
+    c.width = S;
+    c.height = S;
+    const ctx = c.getContext('2d')!;
+    drawFn(ctx, S);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  };
+
+  // 1. White paper + crisp crimson 5-point stars (matches top-left & center of Christmas_Gifts_BaseColor.png!)
+  const whiteStarsTex = makeWrapTex((ctx, S) => {
+    ctx.fillStyle = '#fbfaf8';
+    ctx.fillRect(0, 0, S, S);
+    const step = S / 6;
+    for (let row = 0; row < 6; row++) {
+      for (let col = 0; col < 6; col++) {
+        const ox = (row % 2) * (step * 0.5);
+        const x = (col * step + ox + step * 0.25) % S;
+        const y = row * step + step * 0.5;
+        drawStar5(ctx, x, y, 16, '#d61922');
+      }
+    }
+  });
+
+  // 2. Deep forest evergreen + white hexagonal snowflakes & micro snow dots (matches green panels!)
+  const greenSnowTex = makeWrapTex((ctx, S) => {
+    ctx.fillStyle = '#0d5e21';
+    ctx.fillRect(0, 0, S, S);
+    const step = S / 5;
+    for (let row = 0; row < 5; row++) {
+      for (let col = 0; col < 5; col++) {
+        const ox = (row % 2) * (step * 0.5);
+        const x = (col * step + ox + step * 0.25) % S;
+        const y = row * step + step * 0.5;
+        drawSnowflake6(ctx, x, y, 16, '#f8fafc');
+        // Tiny snow dot nestled between snowflakes
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.beginPath();
+        ctx.arc((x + step * 0.5) % S, y, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+
+  // 3. Rich Santa crimson + bright ruby-red 5-point stars (matches tone-on-tone red star panels!)
+  const redStarsTex = makeWrapTex((ctx, S) => {
+    ctx.fillStyle = '#b41219';
+    ctx.fillRect(0, 0, S, S);
+    const step = S / 6;
+    for (let row = 0; row < 6; row++) {
+      for (let col = 0; col < 6; col++) {
+        const ox = (row % 2) * (step * 0.5);
+        const x = (col * step + ox + step * 0.25) % S;
+        const y = row * step + step * 0.5;
+        drawStar5(ctx, x, y, 17, '#e82931');
+      }
+    }
+  });
+
+  // 4. Deep festive crimson + crisp white polka snow dots (matches red polka-dot panels!)
+  const redDotsTex = makeWrapTex((ctx, S) => {
+    ctx.fillStyle = '#bd141c';
+    ctx.fillRect(0, 0, S, S);
+    const step = S / 8;
+    for (let row = 0; row < 8; row++) {
+      for (let col = 0; col < 8; col++) {
+        const ox = (row % 2) * (step * 0.5);
+        const x = (col * step + ox + step * 0.25) % S;
+        const y = row * step + step * 0.5;
+        ctx.fillStyle = '#fffdf8';
+        ctx.beginPath();
+        ctx.arc(x, y, 4.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+
+  // Glossy festive satin ribbons matching the red & forest-green metallic ribbons in Christmas_Gifts!
+  const crimsonRibbonMat = new THREE.MeshPhysicalMaterial({
+    color: 0xd41720,
+    emissive: 0x45080c,
+    emissiveIntensity: 0.22,
+    metalness: 0.32,
+    roughness: 0.26,
+    clearcoat: 0.65,
+    clearcoatRoughness: 0.18,
+    sheen: 0.9,
+    sheenColor: new THREE.Color(0xff99a0),
+  });
+
+  const forestRibbonMat = new THREE.MeshPhysicalMaterial({
+    color: 0x116b25,
+    emissive: 0x062c11,
+    emissiveIntensity: 0.22,
+    metalness: 0.34,
+    roughness: 0.26,
+    clearcoat: 0.65,
+    clearcoatRoughness: 0.18,
+    sheen: 0.85,
+    sheenColor: new THREE.Color(0x86efac),
+  });
+
+  const makeBoxMat = (map: THREE.CanvasTexture, emissiveHex: number) =>
+    new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map,
+      bumpMap: paperBump,
+      bumpScale: 0.006,
+      emissive: emissiveHex,
+      emissiveIntensity: 0.18,
+      roughness: 0.48,
+      metalness: 0.04,
+      sheen: 0.45,
+      sheenColor: new THREE.Color(0xffffff),
+      sheenRoughness: 0.55,
+    });
+
+  giftWrapPool = {
+    'white-stars': {
+      boxMat: makeBoxMat(whiteStarsTex, 0x382828),
+      ribbonMat: crimsonRibbonMat,
+    },
+    'green-snowflakes': {
+      boxMat: makeBoxMat(greenSnowTex, 0x082610),
+      ribbonMat: crimsonRibbonMat,
+    },
+    'red-stars': {
+      boxMat: makeBoxMat(redStarsTex, 0x3b090d),
+      ribbonMat: forestRibbonMat,
+    },
+    'red-dots': {
+      boxMat: makeBoxMat(redDotsTex, 0x3b090d),
+      ribbonMat: forestRibbonMat,
+    },
+  };
+
+  return giftWrapPool[variant];
+}
+
 // Cache per-(type, hexColor) handcrafted PBR materials so wishes share GPU shaders cleanly!
 const colorMaterialCache = new Map<string, THREE.Material>();
 
@@ -880,14 +1103,15 @@ const colorMaterialCache = new Map<string, THREE.Material>();
  * (knitted wool, stitched felt plush, hand-painted fluted stoneware ceramic, folk-carved wood & iced gingerbread)
  * so tree ornaments stand apart with warmth and soul from surrounding props — NEVER shiny plastic!
  * - `asHangingOrnament === true`: pivot strictly at `(0, 0, 0)` on the top aged-bronze branch hook.
- * - `asHangingOrnament === false`: classic ground/sleigh gift box centered at `(0, 0, 0)`.
+ * - `asHangingOrnament === false`: classic patterned Christmas wrapped gift box centered at `(0, 0, 0)`.
  */
 export function buildAAAOrnamentMesh(
   type: OrnamentType,
   hexColor: string,
   emissiveHex: string,
   includeHitCollider = true,
-  asHangingOrnament = true
+  asHangingOrnament = true,
+  giftWrapVariant?: GiftWrapVariant
 ): THREE.Group {
   const p = getPool();
   const root = new THREE.Group();
@@ -1016,50 +1240,45 @@ export function buildAAAOrnamentMesh(
     }
   } else if (type === 'gift') {
     if (!asHangingOrnament) {
-      // Ground & Sleigh Luxury Wrapped Presents (kept crisp & distinct from hanging tree stockings!)
-      const key = `groundGift|${hexColor}|${emissiveHex}`;
-      let boxMat = colorMaterialCache.get(key) as THREE.MeshPhysicalMaterial | undefined;
-      if (!boxMat) {
-        boxMat = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color(hexColor),
-          emissive: glowColor,
-          emissiveIntensity: 0.24,
-          roughness: 0.42,
-          metalness: 0.12,
-          sheen: 0.85,
-          sheenColor: new THREE.Color(0xffffff),
-          bumpMap: sharedFiligreeBump,
-          bumpScale: 0.004,
-        });
-        colorMaterialCache.set(key, boxMat);
-      }
+      // Ground & Sleigh Classic Patterned Christmas Presents (using Christmas_Gifts wrapping textures!)
+      const wrapOrder: GiftWrapVariant[] = ['white-stars', 'green-snowflakes', 'red-stars', 'red-dots'];
+      const chosenVariant =
+        giftWrapVariant ??
+        wrapOrder[
+          Math.abs(
+            hexColor.split('').reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 0)
+          ) % wrapOrder.length
+        ];
+      const { boxMat, ribbonMat } = getGiftWrapMaterials(chosenVariant);
 
       const body = new THREE.Mesh(p.giftBodyGeom, boxMat);
       body.position.y = -0.02;
       body.castShadow = true;
+      body.receiveShadow = true;
       const lid = new THREE.Mesh(p.giftLidGeom, boxMat);
       lid.position.y = 0.11;
       lid.castShadow = true;
-      const ribBody1 = new THREE.Mesh(p.giftRibB1Geom, p.brushedGoldMat);
+      lid.receiveShadow = true;
+      const ribBody1 = new THREE.Mesh(p.giftRibB1Geom, ribbonMat);
       ribBody1.position.y = -0.02;
-      const ribBody2 = new THREE.Mesh(p.giftRibB2Geom, p.brushedGoldMat);
+      const ribBody2 = new THREE.Mesh(p.giftRibB2Geom, ribbonMat);
       ribBody2.position.y = -0.02;
-      const ribLid1 = new THREE.Mesh(p.giftRibL1Geom, p.brushedGoldMat);
+      const ribLid1 = new THREE.Mesh(p.giftRibL1Geom, ribbonMat);
       ribLid1.position.y = 0.11;
-      const ribLid2 = new THREE.Mesh(p.giftRibL2Geom, p.brushedGoldMat);
+      const ribLid2 = new THREE.Mesh(p.giftRibL2Geom, ribbonMat);
       ribLid2.position.y = 0.11;
       bodyContainer.add(body, lid, ribBody1, ribBody2, ribLid1, ribLid2);
 
       for (let k = 0; k < 4; k++) {
         const ang = (k * Math.PI) / 2 + Math.PI / 4;
-        const loop = new THREE.Mesh(p.giftLoopGeom, p.brushedGoldMat);
-        loop.scale.set(1.2, 0.7, 0.8);
+        const loop = new THREE.Mesh(p.giftLoopGeom, ribbonMat);
+        loop.scale.set(1.22, 0.72, 0.82);
         loop.position.set(Math.cos(ang) * 0.038, 0.172, Math.sin(ang) * 0.038);
         loop.rotation.y = -ang;
         loop.rotation.z = 0.38;
         bodyContainer.add(loop);
       }
-      const centerPearl = new THREE.Mesh(p.giftPearlGeom, p.brushedGoldMat);
+      const centerPearl = new THREE.Mesh(p.giftPearlGeom, ribbonMat);
       centerPearl.position.y = 0.175;
       bodyContainer.add(centerPearl);
     } else {
