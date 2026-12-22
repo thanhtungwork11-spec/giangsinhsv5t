@@ -485,6 +485,56 @@
   );
 }
 
+/* White & UET-Blue Winter Frost Holiday Trim for the UET × 5SS 3D Envelope */
+.uet-winter-border {
+  background: repeating-linear-gradient(
+    -45deg,
+    #004b87 0px,
+    #004b87 10px,
+    #ffffff 10px,
+    #ffffff 16px,
+    #38bdf8 16px,
+    #38bdf8 24px,
+    #ffffff 24px,
+    #ffffff 30px
+  );
+}
+
+/* Pearl Snow-White & Ice-Frost 3D Envelope Surface */
+.envelope-3d-frost {
+  background:
+    radial-gradient(120% 90% at 25% 12%, rgba(255, 255, 255, 0.98) 0%, rgba(224, 242, 254, 0.35) 55%),
+    radial-gradient(95% 85% at 88% 92%, rgba(0, 75, 135, 0.14) 0%, transparent 65%),
+    linear-gradient(152deg, #ffffff 0%, #f0f9ff 48%, #dbeafe 100%);
+  border: 1.5px solid rgba(186, 230, 253, 0.85);
+  box-shadow:
+    0 42px 95px -16px rgba(2, 12, 34, 0.9),
+    0 16px 36px -8px rgba(0, 56, 108, 0.45),
+    0 0 70px rgba(125, 211, 252, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -2px 8px rgba(0, 75, 135, 0.16);
+}
+
+/* Frost Silver-Blue 3D Physical Paper Thickness Edges */
+.envelope-frost-edge {
+  background: linear-gradient(90deg, #004b87 0%, #bae6fd 42%, #ffffff 56%, #38bdf8 82%, #003a6b 100%);
+}
+
+/* Icy Frost Silver-Blue Foil Title Text */
+.frost-foil-text {
+  background: linear-gradient(
+    112deg,
+    #ffffff 0%,
+    #bae6fd 35%,
+    #f0f9ff 56%,
+    #7dd3fc 80%,
+    #ffffff 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 @keyframes clubLetterEntrance {
   0% {
     opacity: 0;

@@ -248,6 +248,193 @@ export const WaxSeal5SS: React.FC<{ className?: string }> = ({ className = '' })
 };
 
 /**
+ * Embossed Royal UET Cobalt-Blue & Frost-Silver/Gold Wax Seal stamped with the 5SS Star emblem
+ * for the White & Blue UET × Sinh Viên 5 Tốt Christmas Envelope!
+ */
+export const WaxSeal5SSBlue: React.FC<{ className?: string }> = ({ className = '' }) => {
+  const uid = React.useId().replace(/:/g, '');
+  return (
+    <svg
+      viewBox="0 0 84 84"
+      className={`select-none pointer-events-none ${className}`}
+      style={{ filter: 'drop-shadow(0 6px 12px rgba(4, 24, 58, 0.52))' }}
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id={`waxBlueOuter-${uid}`} cx="32%" cy="26%" r="74%">
+          <stop offset="0%" stopColor="#38bdf8" />
+          <stop offset="34%" stopColor="#0284c7" />
+          <stop offset="72%" stopColor="#004b87" />
+          <stop offset="100%" stopColor="#071b3e" />
+        </radialGradient>
+        <radialGradient id={`waxBlueInner-${uid}`} cx="40%" cy="34%" r="68%">
+          <stop offset="0%" stopColor="#0369a1" />
+          <stop offset="62%" stopColor="#004b87" />
+          <stop offset="100%" stopColor="#06193a" />
+        </radialGradient>
+        <linearGradient id={`waxIceSilver-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="48%" stopColor="#e0f2fe" />
+          <stop offset="100%" stopColor="#fde68a" />
+        </linearGradient>
+      </defs>
+
+      {/* Organic hand-pressed melted sapphire-blue wax puddle */}
+      <path
+        d="M42,5 C52,4 61,9 68,15 C75,21 79,30 78,41 C79,51 75,62 67,69 C59,76 50,79 40,78 C29,79 19,75 13,67 C7,59 5,49 6,39 C5,29 9,19 16,13 C23,7 33,5 42,5 Z"
+        fill={`url(#waxBlueOuter-${uid})`}
+      />
+      {/* Glossy frost specular rim */}
+      <path
+        d="M19,20 C26,12 38,9 51,12"
+        fill="none"
+        stroke="#e0f2fe"
+        strokeOpacity="0.65"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+      />
+
+      {/* Pressed circular stamp recess & frost-silver rim */}
+      <circle cx="42" cy="42" r="26.5" fill={`url(#waxBlueInner-${uid})`} stroke={`url(#waxIceSilver-${uid})`} strokeWidth="1.7" />
+      <circle cx="42" cy="42" r="22.5" fill="none" stroke="#bae6fd" strokeOpacity="0.62" strokeWidth="0.9" strokeDasharray="2.2 2" />
+
+      {/* Embossed 5-pointed Luminous Gold-White 5SS Star */}
+      <polygon
+        points="42,22.5 45.6,32.8 56.4,33.3 47.8,39.8 50.6,50.2 42,44.1 33.4,50.2 36.2,39.8 27.6,33.3 38.4,32.8"
+        fill={`url(#waxIceSilver-${uid})`}
+      />
+      {/* Crisp 5SS Monogram */}
+      <text
+        x="42"
+        y="60.5"
+        textAnchor="middle"
+        fontSize="8.6"
+        fontWeight="800"
+        letterSpacing="1.4"
+        fill="#ffffff"
+      >
+        5SS
+      </text>
+    </svg>
+  );
+};
+
+/**
+ * Snow-frosted Winter Pine & Ice-Blue/Silver Bauble Corner Garland for the White & Blue
+ * UET × Sinh Viên 5 Tốt Christmas Envelope!
+ */
+export const WinterPineGarlandCorner: React.FC<{
+  className?: string;
+  flip?: boolean;
+}> = ({ className = '', flip = false }) => {
+  const uid = React.useId().replace(/:/g, '');
+  return (
+    <svg
+      viewBox="0 0 148 112"
+      className={`pointer-events-none select-none ${className}`}
+      style={{ transform: flip ? 'scaleX(-1)' : undefined }}
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id={`iceBaubleBlue-${uid}`} cx="34%" cy="28%" r="72%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="36%" stopColor="#38bdf8" />
+          <stop offset="82%" stopColor="#004b87" />
+          <stop offset="100%" stopColor="#082f49" />
+        </radialGradient>
+        <radialGradient id={`iceBaubleSilver-${uid}`} cx="34%" cy="28%" r="72%">
+          <stop offset="0%" stopColor="#ffffff" />
+          <stop offset="48%" stopColor="#e0f2fe" />
+          <stop offset="88%" stopColor="#94a3b8" />
+          <stop offset="100%" stopColor="#475569" />
+        </radialGradient>
+        <radialGradient id={`iceFairyGlow-${uid}`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="1" />
+          <stop offset="42%" stopColor="#bae6fd" stopOpacity="0.72" />
+          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
+      {/* Deep winter blue-spruce pine bough skeleton */}
+      <g stroke="#0c4a6e" strokeWidth="2.4" strokeLinecap="round" opacity="0.92">
+        <line x1="6" y1="8" x2="122" y2="14" />
+        <line x1="8" y1="8" x2="26" y2="96" />
+        <line x1="10" y1="10" x2="72" y2="54" />
+      </g>
+      <g stroke="#0369a1" strokeWidth="1.9" strokeLinecap="round">
+        <line x1="22" y1="10" x2="34" y2="26" />
+        <line x1="36" y1="10" x2="48" y2="28" />
+        <line x1="52" y1="11" x2="64" y2="28" />
+        <line x1="68" y1="12" x2="80" y2="27" />
+        <line x1="84" y1="13" x2="96" y2="26" />
+        <line x1="100" y1="13" x2="112" y2="24" />
+        <line x1="30" y1="10" x2="42" y2="2" />
+        <line x1="56" y1="11" x2="68" y2="3" />
+        <line x1="86" y1="13" x2="98" y2="5" />
+        <line x1="11" y1="24" x2="29" y2="34" />
+        <line x1="14" y1="40" x2="32" y2="50" />
+        <line x1="17" y1="56" x2="34" y2="66" />
+        <line x1="20" y1="72" x2="35" y2="82" />
+        <line x1="12" y1="34" x2="2" y2="48" />
+        <line x1="15" y1="54" x2="5" y2="68" />
+      </g>
+      {/* Snow-dusted frost needles highlight */}
+      <g stroke="#e0f2fe" strokeWidth="1.4" strokeLinecap="round" opacity="0.88">
+        <line x1="26" y1="11" x2="40" y2="22" />
+        <line x1="58" y1="12" x2="72" y2="22" />
+        <line x1="90" y1="13" x2="104" y2="20" />
+        <line x1="13" y1="30" x2="26" y2="40" />
+        <line x1="17" y1="60" x2="29" y2="69" />
+      </g>
+
+      {/* Hanging miniature pearl-silver bauble */}
+      <line x1="92" y1="16" x2="92" y2="35" stroke="#e0f2fe" strokeWidth="1" opacity="0.88" />
+      <rect x="89.5" y="33" width="5" height="3" rx="0.8" fill="#cbd5e1" />
+      <circle cx="92" cy="43" r="7.5" fill={`url(#iceBaubleSilver-${uid})`} stroke="#ffffff" strokeWidth="0.7" />
+      <circle cx="89.5" cy="40.5" r="2.1" fill="#ffffff" opacity="0.92" />
+
+      {/* Hanging miniature UET cobalt-blue bauble */}
+      <line x1="56" y1="14" x2="56" y2="43" stroke="#e0f2fe" strokeWidth="1" opacity="0.88" />
+      <rect x="53.5" y="41" width="5" height="3" rx="0.8" fill="#fde68a" />
+      <circle cx="56" cy="52" r="8.6" fill={`url(#iceBaubleBlue-${uid})`} stroke="#bae6fd" strokeWidth="0.7" />
+      <circle cx="53.2" cy="49" r="2.3" fill="#ffffff" opacity="0.92" />
+
+      {/* Frosted blue-silver holly leaves + pearl & ice-blue winter berries */}
+      <path
+        d="M28,22 C16,24 9,32 7,44 C15,43 20,47 19,54 C28,50 35,43 37,32 Z"
+        fill="#0284c7"
+        stroke="#082f49"
+        strokeWidth="0.9"
+      />
+      <path
+        d="M32,19 C43,9 58,9 70,15 C64,21 65,27 70,31 C57,34 44,33 34,26 Z"
+        fill="#0369a1"
+        stroke="#082f49"
+        strokeWidth="0.9"
+      />
+      <path d="M27,26 Q18,35 12,42" fill="none" stroke="#e0f2fe" strokeOpacity="0.65" strokeWidth="1" />
+      <path d="M35,23 Q48,21 61,20" fill="none" stroke="#e0f2fe" strokeOpacity="0.65" strokeWidth="1" />
+      {/* Glowing snow-pearl & golden mistletoe berries */}
+      <circle cx="30" cy="23" r="5" fill="#f8fafc" stroke="#0284c7" strokeWidth="0.8" />
+      <circle cx="37.5" cy="27.5" r="4.5" fill="#7dd3fc" stroke="#0369a1" strokeWidth="0.8" />
+      <circle cx="27.5" cy="30.5" r="4.3" fill="#fef08a" stroke="#b45309" strokeWidth="0.7" />
+      <circle cx="28.6" cy="21.5" r="1.4" fill="#ffffff" />
+      <circle cx="36.2" cy="26" r="1.2" fill="#ffffff" />
+
+      {/* Sparkling ice-white fairy-light orbs */}
+      <circle cx="116" cy="18" r="7" fill={`url(#iceFairyGlow-${uid})`} />
+      <circle cx="116" cy="18" r="2.2" fill="#ffffff" />
+      <circle cx="74" cy="22" r="6.5" fill={`url(#iceFairyGlow-${uid})`} />
+      <circle cx="74" cy="22" r="2" fill="#fef9c3" />
+      <circle cx="23" cy="66" r="6.5" fill={`url(#iceFairyGlow-${uid})`} />
+      <circle cx="23" cy="66" r="2" fill="#ffffff" />
+      <circle cx="18" cy="90" r="5.5" fill={`url(#iceFairyGlow-${uid})`} />
+      <circle cx="18" cy="90" r="1.7" fill="#fef9c3" />
+    </svg>
+  );
+};
+
+/**
  * Adorable blushing 5SS Chibi Golden Star peeking cheerfully with tiny rosy paws
  * and wearing a cozy plush Christmas Santa Hat — directly honoring the official
  * CLB Sinh viên 5 Tốt VNU-UET cosmic poster mascot!
