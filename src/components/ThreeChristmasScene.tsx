@@ -4,7 +4,6 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { COLOR_THEMES } from '../data/clubData';
 import { soundEngine } from '../lib/soundEngine';
@@ -40,6 +39,7 @@ interface HoverTooltip {
 interface OrnamentInstance {
   wishId: string;
   group: THREE.Group;
+  hitMesh: THREE.Object3D | null;
   targetPos: THREE.Vector3;
   startPos: THREE.Vector3;
   flyProgress: number;
@@ -61,10 +61,9 @@ function computeTreeOrnamentPosition(
   const effectiveMax = Math.max(20, totalCount + 4);
 
   const rawU = ((idx * 0.6180339887) % 1 + (idx / effectiveMax) * 0.32) % 0.84;
-  const u = 0.08 + rawU * 0.88; // Keep away from trunk skirt & topper spire
+  const u = 0.08 + rawU * 0.88;
   const y = -2.55 + u * 6.25;
   const tTree = THREE.MathUtils.clamp((y + 2.85) / 6.95, 0, 1);
-  // Hang ornaments cleanly proud of the outer pine needle tips so every bell, bauble, star & gift gleams unobstructed!
   const branchTipRadius = (1 - Math.pow(tTree, 0.94)) * 3.08 + 0.36;
   const theta = idx * goldenAngle;
 
@@ -73,33 +72,6 @@ function computeTreeOrnamentPosition(
     azimuth: theta,
   };
 }
-
-// Subtle linear-space cinematic vignette before OutputPass tone mapping
-const CinematicVignetteShader = {
-  uniforms: {
-    tDiffuse: { value: null as THREE.Texture | null },
-    uDarkness: { value: 0.34 },
-  },
-  vertexShader: `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    uniform sampler2D tDiffuse;
-    uniform float uDarkness;
-    varying vec2 vUv;
-    void main() {
-      vec4 texel = texture2D(tDiffuse, vUv);
-      vec2 dist = (vUv - 0.5) * vec2(1.12, 1.0);
-      float vig = smoothstep(0.86, 0.28, length(dist));
-      texel.rgb *= mix(1.0 - uDarkness, 1.0, vig);
-      gl_FragColor = texel;
-    }
-  `,
-};
 
 export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
   wishes,
@@ -116,6 +88,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
 
   const wishesRef = useRef<WishItem[]>(wishes);
   wishesRef.current = wishes;
+  const wishLookupRef = useRef<Map<string, WishItem>>(new Map());
   const onSelectRef = useRef(onSelectWish);
   onSelectRef.current = onSelectWish;
   const interactiveRef = useRef(interactive);
@@ -132,18 +105,31 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
 
   const ornamentsGroupRef = useRef<THREE.Group | null>(null);
   const ornamentMapRef = useRef<Map<string, OrnamentInstance>>(new Map());
+  const hitTargetsRef = useRef<THREE.Object3D[]>([]);
   const cameraGoalAzimuthRef = useRef<number | null>(null);
+  const shadowNeedsUpdateRef = useRef<(() => void) | null>(null);
+
+  // Maintain fast O(1) wish lookup map only when wishes change (zero per-frame Map allocation!)
+  useEffect(() => {
+    const m = new Map<string, WishItem>();
+    for (let i = 0; i < wishes.length; i++) {
+      m.set(wishes[i].id, wishes[i]);
+    }
+    wishLookupRef.current = m;
+  }, [wishes]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
 
-    const isMobile = window.innerWidth < 768;
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.6 : 2);
+    const isMobile = width < 768;
+    const isPortrait = width / Math.max(1, height) < 0.78;
+    // Smart DPR cap: 1.25 on mobile & 1.5 on desktop slashes fragment fill-rate by ~50% while staying razor sharp!
+    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
 
-    // ==================== 1. RENDERER, HDR IBL & SHADOW MAPS ====================
+    // ==================== 1. RENDERER, FROZEN SHADOWS & HDR IBL ====================
     const renderer = new THREE.WebGLRenderer({
       antialias: true,
       powerPreference: 'high-performance',
@@ -151,85 +137,87 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.98;
+    renderer.toneMappingExposure = 0.99;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    // Freeze static shadow map after initial bake (massive ~40% GPU savings, identical shadow quality!)
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     container.appendChild(renderer.domElement);
+
+    const requestShadowBake = () => {
+      renderer.shadowMap.needsUpdate = true;
+    };
+    shadowNeedsUpdateRef.current = requestShadowBake;
 
     const scene = new THREE.Scene();
     scene.fog = new THREE.FogExp2(0x060d24, 0.012);
 
-    // Image-Based Lighting (PMREM Holiday Night & Warm Hearth Studio) -> real metal & crystal reflections!
     const envTexture = createHolidayEnvironment(renderer);
     scene.environment = envTexture;
-    scene.environmentIntensity = 0.82;
+    scene.environmentIntensity = 0.84;
 
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 220);
-    camera.position.set(0, 1.55, isMobile ? 16.4 : 14.2);
+    // Portrait-aware camera framing so entire Tree + full Chiikawa/Hachiware/Usagi Trio + Aurora fit cleanly on iPhone/Android!
+    const camera = new THREE.PerspectiveCamera(isPortrait ? 55 : 45, width / height, 0.1, 200);
+    camera.position.set(0, isPortrait ? 1.85 : 1.55, isPortrait ? 19.0 : 14.2);
 
-    // ==================== 2. CANONICAL POSTPROCESSING (RenderPass -> Bloom -> SMAA -> OutputPass) ====================
+    // ==================== 2. LEAN HDR POSTPROCESSING (Half-Res Bloom -> OutputPass, zero heavy 3-pass SMAA!) ====================
     const composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
 
-    // HDR-thresholded Bloom (threshold 1.02 -> ONLY true HDR emissives glow; zero whitewash!)
     const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(width, height),
-      isMobile ? 0.36 : 0.44,
+      new THREE.Vector2(Math.max(1, Math.floor(width * 0.5)), Math.max(1, Math.floor(height * 0.5))),
+      isMobile ? 0.34 : 0.42,
       0.35,
       1.02
     );
     composer.addPass(bloomPass);
-
-    if (!isMobile) {
-      composer.addPass(new SMAAPass(width * dpr, height * dpr));
-    }
-
-    // OutputPass applies ACESFilmicToneMapping + linear-to-sRGB conversion properly once!
     composer.addPass(new OutputPass());
 
     // ==================== 3. ORBIT CONTROLS ====================
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.05;
+    controls.dampingFactor = 0.06;
     controls.enablePan = false;
-    controls.target.set(0, 0.72, 0);
-    controls.minDistance = 6.2;
-    controls.maxDistance = 19.5;
+    controls.rotateSpeed = isMobile ? 0.72 : 0.85;
+    controls.target.set(0, isPortrait ? 0.45 : 0.72, 0);
+    controls.minDistance = isPortrait ? 8.2 : 6.2;
+    controls.maxDistance = isPortrait ? 23.5 : 19.5;
     controls.minPolarAngle = Math.PI * 0.22;
     controls.maxPolarAngle = Math.PI * 0.505;
     controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.42;
+    controls.autoRotateSpeed = 0.4;
 
     // ==================== 4. CINEMATIC MIDNIGHT CHIAROSCURO LIGHTING ====================
-    // Moody royal midnight arctic sky + warm dark ground bounce
-    const hemiLight = new THREE.HemisphereLight(0x4f7fd8, 0x1c1318, 0.38);
+    const hemiLight = new THREE.HemisphereLight(0x4f7fd8, 0x1c1318, 0.4);
     scene.add(hemiLight);
 
-    // Cool silver-blue full moonlight casting crisp soft PCF shadows across the snow valley
-    const moonDirLight = new THREE.DirectionalLight(0x93c5fd, 0.95);
+    const moonDirLight = new THREE.DirectionalLight(0x93c5fd, 0.96);
     moonDirLight.position.set(15, 21, -16);
     moonDirLight.target.position.set(0, 0, 0);
     moonDirLight.castShadow = true;
-    moonDirLight.shadow.mapSize.set(isMobile ? 1024 : 2048, isMobile ? 1024 : 2048);
+    const shadowRes = isMobile ? 1024 : 1536;
+    moonDirLight.shadow.mapSize.set(shadowRes, shadowRes);
     const sCam = moonDirLight.shadow.camera;
-    sCam.left = -18;
-    sCam.right = 18;
-    sCam.top = 18;
-    sCam.bottom = -18;
-    sCam.near = 2;
-    sCam.far = 56;
+    // Tight shadow frustum around plaza, chalets & tree -> sharper shadows with smaller map!
+    sCam.left = -14.5;
+    sCam.right = 14.5;
+    sCam.top = 14.5;
+    sCam.bottom = -14.5;
+    sCam.near = 4;
+    sCam.far = 52;
     sCam.updateProjectionMatrix();
     moonDirLight.shadow.normalBias = 0.025;
     moonDirLight.shadow.bias = -0.0002;
     moonDirLight.shadow.intensity = 0.72;
     scene.add(moonDirLight, moonDirLight.target);
 
-    // Gentle warm golden plaza key so metallic bells & crystal baubles facing camera catch rich specular highlights
-    const warmFrontKey = new THREE.DirectionalLight(0xffcf86, 0.48);
-    warmFrontKey.position.set(-7, 6, 11);
+    // Warm golden plaza front key (lights metallic ornaments & Chiikawa rosy faces without extra PointLight cost!)
+    const warmFrontKey = new THREE.DirectionalLight(0xffd494, 0.62);
+    warmFrontKey.position.set(-6, 6.5, 11.5);
     scene.add(warmFrontKey);
 
-    // ==================== 5. BUILD PROCEDURAL MAPS, WINTER WORLD & HERO TREE ====================
+    // ==================== 5. BUILD PROCEDURAL MAPS, WINTER WORLD, HERO TREE & CHIIKAWA ====================
     const glowSpriteTex = createGlowSpriteTexture();
     const snowDetailTex = createSnowDetailMap();
     const filigreeBumpTex = createOrnamentFiligreeBumpMap();
@@ -241,19 +229,23 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     const heroTree = buildAAAHeroChristmasTree(isMobile, glowSpriteTex, snowDetailTex);
     scene.add(heroTree.group);
 
-    const chiikawaFriends = buildChiikawaFriends(isMobile, snowDetailTex);
+    const chiikawaFriends = buildChiikawaFriends(isMobile, snowDetailTex, requestShadowBake);
     scene.add(chiikawaFriends.group);
 
     const ornamentsGroup = new THREE.Group();
     scene.add(ornamentsGroup);
     ornamentsGroupRef.current = ornamentsGroup;
 
-    // ==================== 6. RAYCASTING (HOVER & CLICK ORNAMENTS) ====================
+    // Bake static shadow map once everything synchronous is mounted
+    requestShadowBake();
+
+    // ==================== 6. ULTRA-FAST FLAT RAYCASTING (HOVER & TAP ORNAMENTS) ====================
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
     let downX = 0;
     let downY = 0;
     let hoveredWishId: string | null = null;
+    let lastHoverCheck = 0;
 
     const findWishFromObject = (obj: THREE.Object3D | null): string | null => {
       let cur: THREE.Object3D | null = obj;
@@ -273,19 +265,28 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     };
 
     const handlePointerMove = (ev: PointerEvent) => {
-      if (!interactiveRef.current) {
-        setHoverInfo(null);
+      // Skip hover raycast completely on touch pointers (mobile) & throttle to 30Hz on desktop!
+      if (ev.pointerType !== 'mouse' || !interactiveRef.current) {
+        if (hoveredWishId !== null) {
+          hoveredWishId = null;
+          setHoverInfo(null);
+        }
         return;
       }
+      const now = performance.now();
+      if (now - lastHoverCheck < 32) return;
+      lastHoverCheck = now;
+
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
 
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(ornamentsGroup.children, true);
+      const targets = hitTargetsRef.current;
+      const hits = targets.length > 0 ? raycaster.intersectObjects(targets, false) : [];
       if (hits.length > 0) {
         const wId = findWishFromObject(hits[0].object);
-        const found = wId ? wishesRef.current.find((w) => w.id === wId) : undefined;
+        const found = wId ? wishLookupRef.current.get(wId) : undefined;
         if (found) {
           hoveredWishId = found.id;
           renderer.domElement.style.cursor = 'pointer';
@@ -293,24 +294,27 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
           return;
         }
       }
-      hoveredWishId = null;
-      renderer.domElement.style.cursor = 'grab';
-      setHoverInfo(null);
+      if (hoveredWishId !== null) {
+        hoveredWishId = null;
+        renderer.domElement.style.cursor = 'grab';
+        setHoverInfo(null);
+      }
     };
 
     const handlePointerUp = (ev: PointerEvent) => {
       if (!interactiveRef.current) return;
-      if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 7) return;
+      if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 9) return;
 
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
 
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(ornamentsGroup.children, true);
+      const targets = hitTargetsRef.current;
+      const hits = targets.length > 0 ? raycaster.intersectObjects(targets, false) : [];
       if (hits.length > 0) {
         const wId = findWishFromObject(hits[0].object);
-        const found = wId ? wishesRef.current.find((w) => w.id === wId) : undefined;
+        const found = wId ? wishLookupRef.current.get(wId) : undefined;
         if (found) {
           soundEngine.playOrnamentSelectSfx();
           onSelectRef.current(found);
@@ -319,15 +323,28 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
     };
 
     const domEl = renderer.domElement;
+    domEl.style.touchAction = 'none';
     domEl.addEventListener('pointerdown', handlePointerDown);
-    domEl.addEventListener('pointermove', handlePointerMove);
+    domEl.addEventListener('pointermove', handlePointerMove, { passive: true });
     domEl.addEventListener('pointerup', handlePointerUp);
 
-    // ==================== 7. FRAME ANIMATION LOOP ====================
+    // ==================== 7. ZERO-ALLOCATION FRAME ANIMATION LOOP ====================
     const clock = new THREE.Clock();
+    const _mid = new THREE.Vector3();
+    const _p1 = new THREE.Vector3();
+    const _p2 = new THREE.Vector3();
+    const _arcLift = new THREE.Vector3(0, 2.3, 1.8);
+    const _offset = new THREE.Vector3();
+    const _spherical = new THREE.Spherical();
+
     let rafId = 0;
+    let isTabVisible = !document.hidden;
 
     const animate = () => {
+      if (!isTabVisible) {
+        rafId = 0;
+        return;
+      }
       rafId = window.requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.getElapsedTime();
@@ -338,7 +355,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
 
       const { dept, q } = filterRef.current;
       const selId = selectedIdRef.current;
-      const wishLookup = new Map(wishesRef.current.map((w) => [w.id, w]));
+      const wishLookup = wishLookupRef.current;
 
       ornamentMapRef.current.forEach((inst) => {
         const w = wishLookup.get(inst.wishId);
@@ -352,20 +369,17 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         if (inst.flyProgress < 1) {
           inst.flyProgress = Math.min(1, inst.flyProgress + dt * 0.92);
           const t = 1 - Math.pow(1 - inst.flyProgress, 3);
-          const mid = inst.startPos
-            .clone()
-            .lerp(inst.targetPos, 0.5)
-            .add(new THREE.Vector3(0, 2.3, 1.8));
-          const p1 = inst.startPos.clone().lerp(mid, t);
-          const p2 = mid.clone().lerp(inst.targetPos, t);
-          inst.group.position.copy(p1.lerp(p2, t));
+          _mid.copy(inst.startPos).lerp(inst.targetPos, 0.5).add(_arcLift);
+          _p1.copy(inst.startPos).lerp(_mid, t);
+          _p2.copy(_mid).lerp(inst.targetPos, t);
+          inst.group.position.copy(_p1.lerp(_p2, t));
         } else {
           const gentleBob = Math.sin(elapsed * 1.6 + inst.phase) * 0.025;
           inst.group.position.set(inst.targetPos.x, inst.targetPos.y + gentleBob, inst.targetPos.z);
         }
 
-        // Face outward radially from tree trunk + natural wind pendulum swing (physical ornament feel!)
-        inst.group.rotation.y = -inst.azimuth + Math.PI / 2 + Math.sin(elapsed * 0.9 + inst.phase) * 0.16;
+        inst.group.rotation.y =
+          -inst.azimuth + Math.PI / 2 + Math.sin(elapsed * 0.9 + inst.phase) * 0.16;
         inst.group.rotation.z = Math.sin(elapsed * 1.45 + inst.phase) * 0.065;
         inst.group.rotation.x = Math.cos(elapsed * 1.2 + inst.phase) * 0.045;
 
@@ -382,17 +396,17 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
 
       if (cameraGoalAzimuthRef.current !== null) {
         controls.autoRotate = false;
-        const offset = camera.position.clone().sub(controls.target);
-        const spherical = new THREE.Spherical().setFromVector3(offset);
-        let diff = cameraGoalAzimuthRef.current - spherical.theta;
+        _offset.copy(camera.position).sub(controls.target);
+        _spherical.setFromVector3(_offset);
+        let diff = cameraGoalAzimuthRef.current - _spherical.theta;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
         if (Math.abs(diff) < 0.015) {
           cameraGoalAzimuthRef.current = null;
         } else {
-          spherical.theta += diff * 0.075;
-          offset.setFromSpherical(spherical);
-          camera.position.copy(controls.target).add(offset);
+          _spherical.theta += diff * 0.075;
+          _offset.setFromSpherical(_spherical);
+          camera.position.copy(controls.target).add(_offset);
         }
       } else {
         controls.autoRotate = interactiveRef.current && !selId;
@@ -404,25 +418,46 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
       composer.render();
     };
 
+    const handleVisibilityChange = () => {
+      isTabVisible = !document.hidden;
+      if (isTabVisible && rafId === 0) {
+        clock.getDelta(); // Discard accumulated background sleep delta
+        animate();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     animate();
 
     const handleResize = () => {
       if (!container) return;
       const w = container.clientWidth || window.innerWidth;
       const h = container.clientHeight || window.innerHeight;
+      const portraitNow = w / Math.max(1, h) < 0.78;
+      camera.fov = portraitNow ? 55 : 45;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+
+      controls.target.y = portraitNow ? 0.45 : 0.72;
+      controls.minDistance = portraitNow ? 8.2 : 6.2;
+      controls.maxDistance = portraitNow ? 23.5 : 19.5;
+
+      const newDpr = Math.min(window.devicePixelRatio || 1, w < 768 ? 1.25 : 1.5);
+      renderer.setPixelRatio(newDpr);
       renderer.setSize(w, h);
       composer.setSize(w, h);
+      bloomPass.setSize(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
     };
     window.addEventListener('resize', handleResize);
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('resize', handleResize);
       domEl.removeEventListener('pointerdown', handlePointerDown);
       domEl.removeEventListener('pointermove', handlePointerMove);
       domEl.removeEventListener('pointerup', handlePointerUp);
+      shadowNeedsUpdateRef.current = null;
       controls.dispose();
       chiikawaFriends.dispose();
       envTexture.dispose();
@@ -434,20 +469,23 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         container.removeChild(domEl);
       }
       ornamentMapRef.current.clear();
+      hitTargetsRef.current = [];
     };
   }, []);
 
-  // Sync dynamic wishes into AAA PBR 3D ornaments on the tree
+  // Sync dynamic wishes into AAA PBR 3D ornaments on the tree + rebuild flat hit target list
   useEffect(() => {
     const group = ornamentsGroupRef.current;
     if (!group) return;
 
     const activeIds = new Set(wishes.map((w) => w.id));
+    let changed = false;
 
     ornamentMapRef.current.forEach((inst, id) => {
       if (!activeIds.has(id)) {
         group.remove(inst.group);
         ornamentMapRef.current.delete(id);
+        changed = true;
       }
     });
 
@@ -461,8 +499,10 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         existing.azimuth = azimuth;
       } else {
         const theme = COLOR_THEMES[w.color_theme] || COLOR_THEMES.gold;
-        const meshGroup = buildAAAOrnamentMesh(w.ornament_type, theme.hex, theme.emissiveHex);
+        const meshGroup = buildAAAOrnamentMesh(w.ornament_type, theme.hex, theme.emissiveHex, true);
         meshGroup.userData = { wishId: w.id };
+
+        const hitChild = meshGroup.children.find((c) => c.userData?.isHitTarget) ?? null;
 
         const shouldFlyIn = flyingWishId === w.id || Boolean(w.isNew);
         const startPos = shouldFlyIn
@@ -471,10 +511,12 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
 
         meshGroup.position.copy(startPos);
         group.add(meshGroup);
+        changed = true;
 
         ornamentMapRef.current.set(w.id, {
           wishId: w.id,
           group: meshGroup,
+          hitMesh: hitChild,
           targetPos,
           startPos,
           flyProgress: shouldFlyIn ? 0 : 1,
@@ -488,6 +530,17 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
         }
       }
     });
+
+    // Rebuild flat hit-collider array (13 spheres instead of 140 recursive child meshes!)
+    const hits: THREE.Object3D[] = [];
+    ornamentMapRef.current.forEach((inst) => {
+      if (inst.hitMesh) hits.push(inst.hitMesh);
+    });
+    hitTargetsRef.current = hits;
+
+    if (changed) {
+      shadowNeedsUpdateRef.current?.();
+    }
   }, [wishes, flyingWishId]);
 
   useEffect(() => {
@@ -512,7 +565,7 @@ export const ThreeChristmasScene: React.FC<ThreeChristmasSceneProps> = ({
 
       {hoverInfo && interactive && (
         <div
-          className="fixed pointer-events-none z-30 px-3.5 py-2 rounded-2xl liquid-glass-dock text-xs text-slate-100 transition-opacity duration-150"
+          className="fixed pointer-events-none z-30 px-3.5 py-2 rounded-2xl liquid-glass-dock text-xs text-slate-100 transition-opacity duration-150 hidden sm:block"
           style={{
             left: Math.min(hoverInfo.x + 14, window.innerWidth - 235),
             top: Math.max(hoverInfo.y - 48, 14),

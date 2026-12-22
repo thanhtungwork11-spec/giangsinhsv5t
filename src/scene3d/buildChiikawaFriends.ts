@@ -138,7 +138,8 @@ function createMiniStarWand(): THREE.Group {
  */
 export function buildChiikawaFriends(
   isMobile: boolean,
-  snowBumpTex?: THREE.Texture
+  snowBumpTex?: THREE.Texture,
+  onLoaded?: () => void
 ): ChiikawaFriendsController {
   const group = new THREE.Group();
   const animatedList: AnimatedCharacter[] = [];
@@ -525,10 +526,8 @@ export function buildChiikawaFriends(
         });
       }
 
-      // Soft warm plaza bounce light so the front trio's rosy cheeks & plush fur look cozy and inviting!
-      const mascotFillLight = new THREE.PointLight(0xffe0b2, 5.5, 9.5, 1.8);
-      mascotFillLight.position.set(0, BASE_Y + 2.2, 5.4);
-      group.add(mascotFillLight);
+      // Notify scene so frozen shadow map updates once cleanly with all Chiikawa shadows!
+      onLoaded?.();
     } catch (err) {
       console.warn('[ChiikawaFriends] Failed to load FBX characters:', err);
     }

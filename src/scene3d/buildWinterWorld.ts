@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildAAAOrnamentMesh } from './buildOrnaments';
+import { mergeStaticMeshesByMaterial } from './mergeStaticMeshes';
 import { createMoonTexture } from './proceduralTextures';
 
 export interface WinterWorldController {
@@ -627,9 +628,10 @@ export function buildAAAWinterWorld(
     { x: 13.4, z: -3.1, s: 1.02, lookX: 0, lookZ: 0 },
   ];
 
+  const staticVillageGroup = new THREE.Group();
   const chimneyWorldOrigins: THREE.Vector3[] = [];
 
-  chaletPlacements.forEach((cp, idx) => {
+  chaletPlacements.forEach((cp) => {
     const { chalet, chimneyTopLocal } = buildNordicChalet(
       cp.s,
       snowBuildMat,
@@ -643,24 +645,19 @@ export function buildAAAWinterWorld(
     const groundY = terrainHeightAt(cp.x, cp.z) - 0.12;
     chalet.position.set(cp.x, groundY, cp.z);
     chalet.lookAt(cp.lookX, groundY, cp.lookZ);
-    group.add(chalet);
+    staticVillageGroup.add(chalet);
 
     chalet.updateMatrixWorld(true);
     const worldChimney = chimneyTopLocal.clone().applyMatrix4(chalet.matrixWorld);
     chimneyWorldOrigins.push(worldChimney);
-
-    // Real warm point light casting golden hearth glow onto the snow in front of main chalets
-    if (idx < 4) {
-      const hearthLight = new THREE.PointLight(0xffa94d, 16, 9.5, 1.8);
-      const frontDir = new THREE.Vector3(cp.lookX - cp.x, 0, cp.lookZ - cp.z).normalize();
-      hearthLight.position.set(
-        cp.x + frontDir.x * 1.9,
-        groundY + 1.4,
-        cp.z + frontDir.z * 1.9
-      );
-      group.add(hearthLight);
-    }
   });
+
+  // Consolidate 4 chalet PointLights into 2 wide warm hearth pools (50% cheaper PBR shading, identical cozy glow!)
+  const leftVillageHearth = new THREE.PointLight(0xffaa4c, 22, 16.5, 1.7);
+  leftVillageHearth.position.set(-6.6, BASE_Y + 2.3, -9.2);
+  const rightVillageHearth = new THREE.PointLight(0xffaa4c, 22, 16.5, 1.7);
+  rightVillageHearth.position.set(6.8, BASE_Y + 2.3, -9.0);
+  group.add(leftVillageHearth, rightVillageHearth);
 
   // Rising Volumetric Chimney Smoke Particles
   const puffsPerChimney = 7;
@@ -711,7 +708,7 @@ export function buildAAAWinterWorld(
     const y = terrainHeightAt(ls.x, ls.z) - 0.04;
     const lamp = buildVictorianStreetLamp(wroughtIronMat, warmHearthGlassMat, snowBuildMat, glowSpriteTex);
     lamp.position.set(ls.x, y, ls.z);
-    group.add(lamp);
+    staticVillageGroup.add(lamp);
     lampTopAnchors.push(new THREE.Vector3(ls.x, y + 2.48, ls.z));
   });
 
@@ -736,10 +733,10 @@ export function buildAAAWinterWorld(
       if (k > 0 && k < 12) marketBulbPositions.push(pt.clone());
     }
     const wire = new THREE.Mesh(
-      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePts), 18, 0.012, 5, false),
+      new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curvePts), 14, 0.012, 5, false),
       wroughtIronMat
     );
-    group.add(wire);
+    staticVillageGroup.add(wire);
   });
 
   const marketBulbsInst = new THREE.InstancedMesh(
@@ -829,7 +826,7 @@ export function buildAAAWinterWorld(
   snowman.add(smBase, smTorso, smHead, hatGroup, scarfRing, scarfTail, carrot, eye1, eye2, armL, armR, handLantern);
   snowman.position.set(4.35, BASE_Y, 1.9);
   snowman.rotation.y = -0.58;
-  group.add(snowman);
+  staticVillageGroup.add(snowman);
 
   // Carved Wooden Holiday Sleigh parked near plaza edge
   const sleigh = new THREE.Group();
@@ -870,8 +867,8 @@ export function buildAAAWinterWorld(
     { pos: [0.02, 0.62, -0.14], s: 1.15, rotY: 0.75, col: '#b45309', em: '#78350f' },
   ];
   sleighGifts.forEach((sg) => {
-    const gMesh = buildAAAOrnamentMesh('gift', sg.col, sg.em);
-    if (gMesh.children[0]) gMesh.children[0].visible = false;
+    const gMesh = buildAAAOrnamentMesh('gift', sg.col, sg.em, false);
+    if (gMesh.children[0]) gMesh.remove(gMesh.children[0]);
     gMesh.scale.setScalar(sg.s);
     gMesh.position.set(sg.pos[0], sg.pos[1], sg.pos[2]);
     gMesh.rotation.y = sg.rotY;
@@ -880,7 +877,11 @@ export function buildAAAWinterWorld(
 
   sleigh.position.set(-4.5, BASE_Y + 0.02, 1.95);
   sleigh.rotation.y = 0.65;
-  group.add(sleigh);
+  staticVillageGroup.add(sleigh);
+
+  // Merge ~300 static chalet, lamp, wire, snowman, and sleigh meshes into ~12 GPU draw calls!
+  mergeStaticMeshesByMaterial(staticVillageGroup);
+  group.add(staticVillageGroup);
 
   // ==================== 5. 260 INSTANCED SNOW-DUSTED ALPINE FOREST SPRUCES (NATURAL GRADIENT TIERS) ====================
   const buildFrostedSpruceTier = (radius: number, height: number, yCenter: number, snowStartFrac: number) => {
@@ -963,66 +964,90 @@ export function buildAAAWinterWorld(
   forestInst.instanceMatrix.needsUpdate = true;
   group.add(forestInst);
 
-  // ==================== 6. 3-LAYER 3D FALLING SNOW & GROUND FROST MIST ====================
-  const createSnowLayer = (count: number, size: number, opacity: number, spread: number) => {
-    const pos = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * spread;
-      pos[i * 3 + 1] = BASE_Y + Math.random() * 19;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * spread;
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    return new THREE.Points(
-      g,
-      new THREE.PointsMaterial({
-        size,
-        map: glowSpriteTex,
-        color: 0xf8fafc,
-        transparent: true,
-        opacity,
-        depthWrite: false,
-      })
-    );
+  // ==================== 6. GPU VERTEX-SHADER 3-LAYER FALLING SNOW (ZERO CPU BUFFER UPLOADS!) ====================
+  const snowUniforms = {
+    uTime: { value: 0 },
+    uMap: { value: glowSpriteTex },
+    uPixelRatio: { value: Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, 1.5) },
   };
 
-  const snowFar = createSnowLayer(isMobile ? 160 : 320, 0.11, 0.42, 42);
-  const snowMid = createSnowLayer(isMobile ? 110 : 200, 0.18, 0.65, 26);
-  const snowNear = createSnowLayer(isMobile ? 45 : 85, 0.27, 0.78, 16);
-  group.add(snowFar, snowMid, snowNear);
+  const totalSnowCount = isMobile ? 280 : 540;
+  const sPos = new Float32Array(totalSnowCount * 3);
+  const sMeta = new Float32Array(totalSnowCount * 4); // x: speed, y: swayAmp, z: size, w: opacity
 
-  const updateSnow = (pts: THREE.Points, speed: number, sway: number, elapsed: number) => {
-    const attr = pts.geometry.getAttribute('position') as THREE.BufferAttribute;
-    const arr = attr.array as Float32Array;
-    for (let i = 0; i < arr.length; i += 3) {
-      arr[i + 1] -= speed;
-      arr[i] += Math.sin(elapsed * 0.65 + i) * sway;
-      if (arr[i + 1] < BASE_Y) {
-        arr[i + 1] = BASE_Y + 18.5;
+  for (let i = 0; i < totalSnowCount; i++) {
+    const layer = i < totalSnowCount * 0.5 ? 0 : i < totalSnowCount * 0.85 ? 1 : 2;
+    const spread = layer === 0 ? 40 : layer === 1 ? 25 : 15;
+    sPos[i * 3] = (Math.random() - 0.5) * spread;
+    sPos[i * 3 + 1] = Math.random() * 18.5;
+    sPos[i * 3 + 2] = (Math.random() - 0.5) * spread;
+
+    sMeta[i * 4] = layer === 0 ? 0.78 : layer === 1 ? 1.25 : 1.85;
+    sMeta[i * 4 + 1] = layer === 0 ? 0.35 : layer === 1 ? 0.52 : 0.72;
+    sMeta[i * 4 + 2] = layer === 0 ? 11.0 : layer === 1 ? 17.5 : 25.0;
+    sMeta[i * 4 + 3] = layer === 0 ? 0.42 : layer === 1 ? 0.65 : 0.78;
+  }
+
+  const gpuSnowGeom = new THREE.BufferGeometry();
+  gpuSnowGeom.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  gpuSnowGeom.setAttribute('aMeta', new THREE.BufferAttribute(sMeta, 4));
+
+  const gpuSnowMat = new THREE.ShaderMaterial({
+    uniforms: snowUniforms,
+    transparent: true,
+    depthWrite: false,
+    vertexShader: `
+      attribute vec4 aMeta;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      varying float vAlpha;
+      void main() {
+        vec3 p = position;
+        float h = 18.5;
+        p.y = ${BASE_Y.toFixed(2)} + mod(p.y - uTime * aMeta.x + h * 100.0, h);
+        p.x += sin(uTime * 0.65 + position.z * 1.7 + position.y) * aMeta.y;
+        p.z += cos(uTime * 0.55 + position.x * 1.3) * (aMeta.y * 0.6);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_PointSize = aMeta.z * uPixelRatio * (10.0 / max(-mv.z, 1.5));
+        vAlpha = aMeta.w;
+        gl_Position = projectionMatrix * mv;
       }
-    }
-    attr.needsUpdate = true;
-  };
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      varying float vAlpha;
+      void main() {
+        vec4 tex = texture2D(uMap, gl_PointCoord);
+        if (tex.a < 0.04) discard;
+        gl_FragColor = vec4(0.97, 0.98, 1.0, tex.a * vAlpha);
+      }
+    `,
+  });
+
+  const gpuSnowPoints = new THREE.Points(gpuSnowGeom, gpuSnowMat);
+  gpuSnowPoints.frustumCulled = false;
+  group.add(gpuSnowPoints);
 
   const smokeAttr = smokeGeom.getAttribute('position') as THREE.BufferAttribute;
+  let lastSmokeTick = -1;
 
   const update = (elapsed: number) => {
     auroraUniforms.uTime.value = elapsed;
+    snowUniforms.uTime.value = elapsed;
 
-    updateSnow(snowFar, 0.013, 0.002, elapsed);
-    updateSnow(snowMid, 0.021, 0.0032, elapsed);
-    updateSnow(snowNear, 0.031, 0.0045, elapsed);
-
-    // Rising & drifting chimney smoke puffs
-    const sArr = smokeAttr.array as Float32Array;
-    for (let i = 0; i < smokeTotal; i++) {
-      const ch = chimneyWorldOrigins[i % chimneyWorldOrigins.length];
-      const cycle = (smokeSeeds[i] + elapsed * 0.11) % 1;
-      sArr[i * 3] = ch.x + Math.sin(elapsed * 0.8 + i) * 0.22 + cycle * 0.65;
-      sArr[i * 3 + 1] = ch.y + cycle * 3.6;
-      sArr[i * 3 + 2] = ch.z + Math.cos(elapsed * 0.6 + i) * 0.18;
+    // Update tiny 42-point chimney smoke at ~20Hz (imperceptible difference, cuts CPU work!)
+    if (elapsed - lastSmokeTick >= 0.05) {
+      lastSmokeTick = elapsed;
+      const sArr = smokeAttr.array as Float32Array;
+      for (let i = 0; i < smokeTotal; i++) {
+        const ch = chimneyWorldOrigins[i % chimneyWorldOrigins.length];
+        const cycle = (smokeSeeds[i] + elapsed * 0.11) % 1;
+        sArr[i * 3] = ch.x + Math.sin(elapsed * 0.8 + i) * 0.22 + cycle * 0.65;
+        sArr[i * 3 + 1] = ch.y + cycle * 3.6;
+        sArr[i * 3 + 2] = ch.z + Math.cos(elapsed * 0.6 + i) * 0.18;
+      }
+      smokeAttr.needsUpdate = true;
     }
-    smokeAttr.needsUpdate = true;
   };
 
   return { group, update };

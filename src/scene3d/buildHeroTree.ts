@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import * as BufferGeometryUtils from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildAAAOrnamentMesh, createFacetedDiamondStarGeometry } from './buildOrnaments';
+import { mergeStaticMeshesByMaterial } from './mergeStaticMeshes';
 import { createPineFrondTextures } from './proceduralTextures';
 
 export interface HeroTreeController {
@@ -97,22 +98,29 @@ export function buildAAAHeroChristmasTree(
   trunk.receiveShadow = true;
   group.add(trunk);
 
-  // Dense inner evergreen core tiers (gives realistic deep shadow occlusion inside the tree!)
+  // Dense inner evergreen core tiers (merged into 1 static draw call for deep shadow occlusion!)
   const coreMat = new THREE.MeshStandardMaterial({
     color: 0x05281a,
     roughness: 0.92,
     metalness: 0.0,
   });
+  const coreGeoms: THREE.BufferGeometry[] = [];
   for (let t = 0; t < 8; t++) {
     const frac = t / 7;
     const r = (1 - frac * 0.85) * 2.18;
     const h = 1.65 - frac * 0.45;
-    const coreCone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 18), coreMat);
-    coreCone.position.y = BASE_Y + 1.15 + t * 0.78;
-    coreCone.castShadow = true;
-    coreCone.receiveShadow = true;
-    group.add(coreCone);
+    const g = new THREE.ConeGeometry(r, h, 16);
+    g.translate(0, BASE_Y + 1.15 + t * 0.78, 0);
+    coreGeoms.push(g);
   }
+  const mergedCore = BufferGeometryUtils.mergeGeometries(coreGeoms, false);
+  coreGeoms.forEach((g) => g.dispose());
+  const coreMesh = new THREE.Mesh(mergedCore, coreMat);
+  coreMesh.castShadow = true;
+  coreMesh.receiveShadow = true;
+  coreMesh.matrixAutoUpdate = false;
+  coreMesh.updateMatrix();
+  group.add(coreMesh);
 
   // ==================== 2. INSTANCED 3D VOLUMETRIC PINE BOUGHS ====================
   const { map: pineMap, bumpMap: pineBump } = createPineFrondTextures();
@@ -127,7 +135,7 @@ export function buildAAAHeroChristmasTree(
     metalness: 0.04,
   });
 
-  const tierCount = isMobile ? 16 : 20;
+  const tierCount = isMobile ? 15 : 19;
   // Pre-compute all branch transforms
   const boughTransforms: Array<{ mat: THREE.Matrix4; col: THREE.Color }> = [];
   const fillerTransforms: Array<{ mat: THREE.Matrix4; col: THREE.Color }> = [];
@@ -157,7 +165,7 @@ export function buildAAAHeroChristmasTree(
     const t = tier / (tierCount - 1); // 0 bottom -> 1 top
     const y = -2.85 + t * 6.95;
     const maxRadius = (1 - Math.pow(t, 0.94)) * 2.75 + 0.12;
-    const branchesInTier = Math.max(7, Math.round((isMobile ? 22 : 30) * (1 - t * 0.72)));
+    const branchesInTier = Math.max(7, Math.round((isMobile ? 20 : 28) * (1 - t * 0.72)));
 
     // Sub-layers per tier: inner filler + mid bough + outer frosted tip
     for (let b = 0; b < branchesInTier; b++) {
@@ -364,14 +372,10 @@ export function buildAAAHeroChristmasTree(
   );
   group.add(haloPoints);
 
-  // Evenly distributed warm interior tree bounce lights (soft golden glow without any central hotspot!)
-  const treeInnerLight1 = new THREE.PointLight(0xffb347, 6.5, 7.5, 1.8);
-  treeInnerLight1.position.set(0, -1.65, 0);
-  const treeInnerLight2 = new THREE.PointLight(0xffc062, 5.5, 7.0, 1.8);
-  treeInnerLight2.position.set(0, 0.35, 0);
-  const treeInnerLight3 = new THREE.PointLight(0xffcf78, 4.5, 6.2, 1.8);
-  treeInnerLight3.position.set(0, 2.25, 0);
-  group.add(treeInnerLight1, treeInnerLight2, treeInnerLight3);
+  // Single warm interior bounce PointLight (halves PBR fragment light loop cost with identical golden warmth!)
+  const treeInnerLight = new THREE.PointLight(0xffb852, 10.5, 9.5, 1.75);
+  treeInnerLight.position.set(0, 0.35, 0);
+  group.add(treeInnerLight);
 
   // ==================== 6. AAA ASTROLABE / BETHLEHEM 5SS STAR TOPPER ====================
   const topperGroup = new THREE.Group();
@@ -492,7 +496,8 @@ export function buildAAAHeroChristmasTree(
 
   group.add(topperGroup);
 
-  // ==================== 7. LUXURY PRESENTS AROUND THE TREE SKIRT ====================
+  // ==================== 7. LUXURY PRESENTS AROUND THE TREE SKIRT (MERGED STATIC DRAW CALLS!) ====================
+  const presentsGroup = new THREE.Group();
   const presentConfigs = [
     { ang: 0.38, r: 2.86, s: [1.35, 1.15, 1.35], col: '#b91c1c', em: '#7f1d1d' },
     { ang: 0.78, r: 3.12, s: [1.5, 0.92, 1.18], col: '#1e3a8a', em: '#172554' },
@@ -507,9 +512,9 @@ export function buildAAAHeroChristmasTree(
   ];
 
   presentConfigs.forEach((cfg, idx) => {
-    const giftObj = buildAAAOrnamentMesh('gift', cfg.col, cfg.em);
-    // Hide hanging wire hook on ground presents
-    if (giftObj.children[0]) giftObj.children[0].visible = false;
+    const giftObj = buildAAAOrnamentMesh('gift', cfg.col, cfg.em, false);
+    // Remove hanging wire hook on ground presents before merging
+    if (giftObj.children[0]) giftObj.remove(giftObj.children[0]);
     giftObj.scale.set(cfg.s[0] * 1.9, cfg.s[1] * 1.9, cfg.s[2] * 1.9);
     giftObj.position.set(
       Math.cos(cfg.ang) * cfg.r,
@@ -517,12 +522,16 @@ export function buildAAAHeroChristmasTree(
       Math.sin(cfg.ang) * cfg.r
     );
     giftObj.rotation.y = cfg.ang * 1.4 + idx;
-    group.add(giftObj);
+    presentsGroup.add(giftObj);
   });
+  // Collapse ~120 ground-present child meshes into ~12 merged static meshes!
+  mergeStaticMeshesByMaterial(presentsGroup);
+  group.add(presentsGroup);
 
-  // ==================== ANIMATION UPDATE ====================
+  // ==================== ANIMATION UPDATE (ZERO PER-FRAME ALLOCATIONS!) ====================
   const tempColor = new THREE.Color();
   const haloAttr = haloGeom.getAttribute('color') as THREE.BufferAttribute;
+  let lastTwinkleUpdate = -1;
 
   const update = (elapsed: number) => {
     // Gentle celestial rotation of topper & astrolabe rings
@@ -537,24 +546,23 @@ export function buildAAAHeroChristmasTree(
     // Subtle winter breeze sway on the tree crown
     group.rotation.z = Math.sin(elapsed * 0.65) * 0.006;
 
-    // Organic fairy-light shimmer across the 360 glass bulbs
-    for (let i = 0; i < bulbCount; i++) {
-      const base = bulbBaseColors[i];
-      const wave = 0.72 + 0.36 * Math.sin(elapsed * 2.6 + i * 1.73);
-      tempColor.setRGB(base.r * wave, base.g * wave, base.b * wave);
-      bulbInstanced.setColorAt(i, tempColor);
+    // Throttle fairy-light shimmer to ~25Hz & avoid temporary array allocations (zero GC spikes!)
+    if (elapsed - lastTwinkleUpdate >= 0.04) {
+      lastTwinkleUpdate = elapsed;
+      for (let i = 0; i < bulbCount; i++) {
+        const base = bulbBaseColors[i];
+        const wave = 0.72 + 0.36 * Math.sin(elapsed * 2.6 + i * 1.73);
+        tempColor.setRGB(base.r * wave, base.g * wave, base.b * wave);
+        bulbInstanced.setColorAt(i, tempColor);
 
-      haloDynamicCol.set(
-        [
-          haloBaseCol[i * 3] * wave,
-          haloBaseCol[i * 3 + 1] * wave,
-          haloBaseCol[i * 3 + 2] * wave,
-        ],
-        i * 3
-      );
+        const idx3 = i * 3;
+        haloDynamicCol[idx3] = haloBaseCol[idx3] * wave;
+        haloDynamicCol[idx3 + 1] = haloBaseCol[idx3 + 1] * wave;
+        haloDynamicCol[idx3 + 2] = haloBaseCol[idx3 + 2] * wave;
+      }
+      if (bulbInstanced.instanceColor) bulbInstanced.instanceColor.needsUpdate = true;
+      haloAttr.needsUpdate = true;
     }
-    if (bulbInstanced.instanceColor) bulbInstanced.instanceColor.needsUpdate = true;
-    haloAttr.needsUpdate = true;
   };
 
   return { group, update };

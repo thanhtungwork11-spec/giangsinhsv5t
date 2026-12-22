@@ -26,14 +26,17 @@
   #root {
     width: 100%;
     height: 100%;
+    height: 100dvh;
     margin: 0;
     padding: 0;
     overflow: hidden;
+    overscroll-behavior: none;
     background-color: #050817;
     color: var(--ivory-text);
     font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
   }
 }
 
@@ -209,17 +212,39 @@
   );
 }
 
-/* Soft ruled gold stationery lines for writing & reading letters */
+/* Soft ruled gold stationery lines (compact 27px rhythm on mobile phones, 31px on desktop) */
 .xmas-ruled-lines {
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0px,
-    transparent 30px,
-    rgba(161, 114, 52, 0.16) 30px,
-    rgba(161, 114, 52, 0.16) 31px
+    transparent 26px,
+    rgba(161, 114, 52, 0.16) 26px,
+    rgba(161, 114, 52, 0.16) 27px
   );
-  background-position: 0 4px;
-  line-height: 31px;
+  background-position: 0 3px;
+  line-height: 27px;
+}
+
+@media (min-width: 640px) {
+  .xmas-ruled-lines {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 30px,
+      rgba(161, 114, 52, 0.16) 30px,
+      rgba(161, 114, 52, 0.16) 31px
+    );
+    background-position: 0 4px;
+    line-height: 31px;
+  }
+}
+
+/* Lighter mobile backdrop blur for silky 60fps iOS/Android GPU performance */
+@media (max-width: 639px) {
+  .iphone-xmas-glass-dock {
+    backdrop-filter: blur(18px) saturate(190%) brightness(1.05);
+    -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.05);
+  }
 }
 
 /* Festive Crimson & 24K Gold Wax-Seal Button */

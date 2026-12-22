@@ -163,7 +163,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-[#050817]">
+    <main className="relative w-screen h-[100dvh] overflow-hidden bg-[#050817]">
       {/* Persistent 3D Nordic Christmas Tree, Chiikawa Friends, Aurora Sky & Village Background */}
       <ThreeChristmasScene
         wishes={wishes}

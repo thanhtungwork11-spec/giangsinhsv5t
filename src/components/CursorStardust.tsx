@@ -58,10 +58,14 @@ export const CursorStardust: React.FC<CursorStardustProps> = ({ enabled }) => {
       c.save();
       c.translate(x, y);
       c.rotate(rot);
-      c.globalAlpha = Math.max(0, alpha);
+      // Fast 2-layer glow star without expensive Canvas2D shadowBlur!
+      c.globalAlpha = Math.max(0, alpha * 0.32);
       c.fillStyle = color;
-      c.shadowBlur = 8;
-      c.shadowColor = color;
+      c.beginPath();
+      c.arc(0, 0, radius * 1.45, 0, Math.PI * 2);
+      c.fill();
+
+      c.globalAlpha = Math.max(0, alpha);
       c.beginPath();
       for (let i = 0; i < 8; i++) {
         const r = i % 2 === 0 ? radius : radius * 0.36;

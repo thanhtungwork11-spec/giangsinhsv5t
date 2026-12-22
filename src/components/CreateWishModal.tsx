@@ -134,12 +134,13 @@ export const CreateWishModal: React.FC<CreateWishModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center p-3.5 sm:p-5 overflow-y-auto bg-slate-950/60 backdrop-blur-[3px]"
+      className="fixed inset-0 z-40 flex items-end sm:items-center justify-center p-2.5 sm:p-5 overflow-y-auto bg-slate-950/60 backdrop-blur-[3px]"
+      style={{ paddingBottom: 'max(10px, env(safe-area-inset-bottom))' }}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-[480px] rounded-[24px] xmas-letter-paper overflow-hidden animate-letter-unfold max-h-[92vh] flex flex-col">
+      <div className="relative w-full max-w-[480px] rounded-[22px] sm:rounded-[24px] xmas-letter-paper overflow-hidden animate-letter-unfold max-h-[88dvh] sm:max-h-[92vh] flex flex-col">
         {/* Top Festive Airmail Trim */}
         <div className="h-[5px] w-full xmas-airmail-stripe shrink-0" aria-hidden="true" />
 
@@ -165,27 +166,29 @@ export const CreateWishModal: React.FC<CreateWishModalProps> = ({
         {/* Scrollable Letter Content */}
         <form
           onSubmit={handleSubmit}
-          className="relative z-10 px-6 pt-6 pb-5 sm:px-8 sm:pt-7 sm:pb-6 overflow-y-auto cosmic-scroll space-y-4"
+          className="relative z-10 px-4 pt-5 pb-5 sm:px-8 sm:pt-7 sm:pb-6 overflow-y-auto cosmic-scroll space-y-3.5 sm:space-y-4"
         >
           {/* Letter Header + Live Perforated Christmas Stamp */}
-          <div className="flex items-start justify-between gap-3 pr-7">
-            <div className="pt-3 pl-5">
-              <div className="text-[10px] font-bold uppercase tracking-[0.24em] text-red-800/75">
+          <div className="flex items-start justify-between gap-2 sm:gap-3 pr-8 sm:pr-7">
+            <div className="pt-2.5 pl-4 sm:pt-3 sm:pl-5">
+              <div className="text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.24em] text-red-800/75">
                 Thư Gửi Cây Thông Noel
               </div>
-              <h3 className="display-editorial text-[28px] sm:text-[31px] font-bold text-[#3b1c12] leading-[1.08] mt-0.5">
+              <h3 className="display-editorial text-[25px] sm:text-[31px] font-bold text-[#3b1c12] leading-[1.08] mt-0.5">
                 Viết Điều Ước
               </h3>
             </div>
 
-            <ChristmasPostageStamp type={ornamentType} hex={activeTheme.hex} label="NOEL 2026" />
+            <div className="scale-[0.86] sm:scale-100 origin-top-right shrink-0">
+              <ChristmasPostageStamp type={ornamentType} hex={activeTheme.hex} label="NOEL 2026" />
+            </div>
           </div>
 
-          {/* 1. Minimal Ornament & Jewel Color Selector */}
+          {/* 1. Minimal Ornament & Jewel Color Selector (mobile thumb-friendly 44px targets!) */}
           <div className="rounded-2xl bg-amber-950/[0.045] border border-amber-900/[0.12] px-3 py-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               {/* 4 Ornament Shapes */}
-              <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Chọn quả châu">
+              <div className="flex items-center justify-center sm:justify-start gap-2" role="radiogroup" aria-label="Chọn quả châu">
                 {ORNAMENT_TYPES.map((item) => {
                   const active = ornamentType === item.id;
                   return (
@@ -214,7 +217,7 @@ export const CreateWishModal: React.FC<CreateWishModalProps> = ({
               <div className="hidden sm:block w-px h-7 bg-amber-900/15" aria-hidden="true" />
 
               {/* 5 Jewel Color Dots */}
-              <div className="flex items-center gap-2" role="radiogroup" aria-label="Chọn màu quả châu">
+              <div className="flex items-center justify-center sm:justify-end gap-3 sm:gap-2" role="radiogroup" aria-label="Chọn màu quả châu">
                 {COLOR_THEME_LIST.map((theme) => {
                   const selected = colorTheme === theme.id;
                   return (
@@ -229,7 +232,7 @@ export const CreateWishModal: React.FC<CreateWishModalProps> = ({
                         soundEngine.playOrnamentSelectSfx();
                         setColorTheme(theme.id);
                       }}
-                      className={`tactile-press w-6 h-6 rounded-full cursor-pointer flex items-center justify-center ${
+                      className={`tactile-press w-7 h-7 sm:w-6 sm:h-6 rounded-full cursor-pointer flex items-center justify-center ${
                         selected
                           ? 'ring-2 ring-offset-2 ring-offset-[#fbf3e2] ring-red-700 scale-110'
                           : 'opacity-80 hover:opacity-100'
@@ -245,12 +248,12 @@ export const CreateWishModal: React.FC<CreateWishModalProps> = ({
             </div>
           </div>
 
-          {/* 2. Vintage Lined Christmas Letter Body */}
+          {/* 2. Vintage Lined Christmas Letter Body (16px on mobile prevents iOS Safari auto-zoom!) */}
           <div>
             <div className="flex items-baseline justify-between mb-1">
               <label
                 htmlFor="wish-msg"
-                className="display-editorial italic text-[18px] font-semibold text-red-900/85"
+                className="display-editorial italic text-[17px] sm:text-[18px] font-semibold text-red-900/85"
               >
                 Gửi mùa Giáng sinh an lành,
               </label>
@@ -269,19 +272,18 @@ export const CreateWishModal: React.FC<CreateWishModalProps> = ({
                 if (errorMsg) setErrorMsg('');
               }}
               placeholder="Viết điều ước hoặc lời chúc ấm áp của bạn để treo lên cành thông đêm nay..."
-              className="w-full px-1 py-0.5 bg-transparent xmas-ruled-lines text-[14.5px] text-[#2b1a12] placeholder-amber-950/35 focus:outline-none resize-none"
+              className="w-full px-1 py-0.5 bg-transparent xmas-ruled-lines text-[16px] sm:text-[14.5px] text-[#2b1a12] placeholder-amber-950/35 focus:outline-none resize-none"
             />
           </div>
 
-          {/* 3. Signature Line & Anonymous Switch (Minimal, No Departments) */}
-          <div className="pt-2 border-t border-amber-900/12 flex flex-wrap items-center justify-between gap-3">
-            {/* Anonymous Toggle */}
+          {/* 3. Signature Line & Anonymous Switch */}
+          <div className="pt-2 border-t border-amber-900/12 flex flex-wrap items-center justify-between gap-2.5">
             <button
               type="button"
               role="switch"
               aria-checked={isAnonymous}
               onClick={() => setIsAnonymous((v) => !v)}
-              className={`tactile-press h-9 px-3 rounded-full border inline-flex items-center gap-2 text-[12px] font-semibold cursor-pointer ${
+              className={`tactile-press min-h-[40px] px-3.5 rounded-full border inline-flex items-center gap-2 text-[12px] font-semibold cursor-pointer ${
                 isAnonymous
                   ? 'bg-red-800 text-amber-50 border-red-900 shadow-sm'
                   : 'bg-amber-950/[0.06] text-amber-950/80 border-amber-900/15 hover:bg-amber-950/[0.11]'
@@ -296,13 +298,12 @@ export const CreateWishModal: React.FC<CreateWishModalProps> = ({
               />
             </button>
 
-            {/* Letter Signature */}
             <div className="flex items-center gap-1.5 min-w-0 flex-1 justify-end">
-              <span className="display-editorial italic text-[16px] text-amber-950/65 shrink-0">
+              <span className="display-editorial italic text-[15px] sm:text-[16px] text-amber-950/65 shrink-0">
                 Thân mến,
               </span>
               {isAnonymous ? (
-                <span className="display-editorial italic text-[17px] font-semibold text-red-900 truncate">
+                <span className="display-editorial italic text-[16px] sm:text-[17px] font-semibold text-red-900 truncate">
                   Ngôi sao ẩn danh
                 </span>
               ) : (
@@ -313,7 +314,7 @@ export const CreateWishModal: React.FC<CreateWishModalProps> = ({
                   value={authorName}
                   onChange={(e) => setAuthorName(e.target.value)}
                   placeholder="Tên của bạn..."
-                  className="w-36 sm:w-40 px-1 py-0.5 bg-transparent border-b border-dashed border-amber-900/35 focus:border-red-800 text-[14px] font-semibold text-[#3b1c12] placeholder-amber-950/35 focus:outline-none text-right"
+                  className="w-32 sm:w-40 px-1 py-0.5 bg-transparent border-b border-dashed border-amber-900/35 focus:border-red-800 text-[16px] sm:text-[14px] font-semibold text-[#3b1c12] placeholder-amber-950/35 focus:outline-none text-right"
                 />
               )}
             </div>
@@ -332,7 +333,7 @@ export const CreateWishModal: React.FC<CreateWishModalProps> = ({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="btn-xmas-crimson w-full h-11 rounded-full font-semibold text-[13.5px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+            className="btn-xmas-crimson w-full min-h-[46px] rounded-full font-semibold text-[13.5px] inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
           >
             <span>{isSubmitting ? 'Đang niêm phong & gửi lên cây...' : 'Niêm Phong & Treo Lên Cây Thông'}</span>
             <Send className="w-3.5 h-3.5 text-amber-200" />
