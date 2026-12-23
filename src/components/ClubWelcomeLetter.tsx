@@ -127,14 +127,14 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-30 flex items-center justify-center p-2.5 sm:p-6 overflow-y-auto"
       style={{
         background:
           'radial-gradient(circle at 50% 48%, rgba(4, 8, 22, 0.34) 0%, rgba(2, 5, 16, 0.72) 100%)',
         backdropFilter: 'blur(2.5px)',
         WebkitBackdropFilter: 'blur(2.5px)',
-        paddingBottom: 'max(12px, env(safe-area-inset-bottom))',
-        paddingTop: 'max(12px, env(safe-area-inset-top))',
+        paddingBottom: 'max(10px, env(safe-area-inset-bottom))',
+        paddingTop: 'max(10px, env(safe-area-inset-top))',
         opacity: isClosing ? 0 : 1,
         transition: 'opacity 460ms var(--ease-drawer) 120ms',
       }}
@@ -144,7 +144,7 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
     >
       <article
         ref={cardRef}
-        className="relative w-full max-w-[540px] rounded-[22px] sm:rounded-[26px] xmas-club-letter-paper overflow-hidden animate-club-letter-in max-h-[88dvh] sm:max-h-[92vh] flex flex-col"
+        className="relative w-full max-w-[540px] rounded-[20px] sm:rounded-[26px] xmas-club-letter-paper overflow-hidden animate-club-letter-in max-h-[90dvh] sm:max-h-[92vh] flex flex-col"
         style={{
           transform: isClosing ? 'translateX(44px) scale(0.95) rotate(1.2deg)' : undefined,
           filter: isClosing ? 'blur(7px)' : undefined,
@@ -157,7 +157,7 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
         {/* Warm interactive paper specular sheen */}
         <div
           ref={sheenRef}
-          className="pointer-events-none absolute inset-0 z-10 rounded-[26px]"
+          className="pointer-events-none absolute inset-0 z-10 rounded-[20px] sm:rounded-[26px]"
           aria-hidden="true"
         />
 
@@ -166,48 +166,48 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
 
         {/* Double Antique-Gold Inner Stationery Frame with Subtle Corner Filigree Dots */}
         <div
-          className="pointer-events-none absolute inset-3 top-[17px] bottom-[17px] rounded-[18px] border border-amber-800/20"
+          className="pointer-events-none absolute inset-2.5 sm:inset-3 top-[15px] bottom-[15px] sm:top-[17px] sm:bottom-[17px] rounded-[16px] sm:rounded-[18px] border border-amber-800/20"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute inset-[17px] top-[22px] bottom-[22px] rounded-[14px] border border-amber-700/10"
+          className="pointer-events-none absolute inset-[14px] sm:inset-[17px] top-[19px] bottom-[19px] sm:top-[22px] sm:bottom-[22px] rounded-[12px] sm:rounded-[14px] border border-amber-700/10"
           aria-hidden="true"
         />
 
-        {/* Subtle Close Button (40px tap target on mobile) */}
+        {/* Subtle Close Button (36px tap target on mobile, stays reachable while scrolling) */}
         <button
           type="button"
           onClick={handleTriggerClose}
           aria-label="Đóng lá thư chúc mừng"
-          className="tactile-press absolute top-3.5 right-3.5 sm:top-4 sm:right-4 z-20 w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-amber-950/[0.08] hover:bg-amber-950/[0.15] text-amber-950/75 hover:text-amber-950 flex items-center justify-center cursor-pointer"
+          className="tactile-press absolute top-3 right-3 sm:top-4 sm:right-4 z-20 w-9 h-9 sm:w-8 sm:h-8 rounded-full bg-[#fdf6e7]/90 sm:bg-amber-950/[0.08] hover:bg-amber-950/[0.15] text-amber-950/75 hover:text-amber-950 border border-amber-900/10 sm:border-transparent shadow-sm sm:shadow-none flex items-center justify-center cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
 
         {/* Scrollable Inner Letter Content */}
-        <div className="relative z-10 px-4 pt-5 pb-5 sm:px-9 sm:pt-8 sm:pb-7 overflow-y-auto cosmic-scroll">
-          {/* Botanical Holly & Pine Sprig in Top-Left Corner (scrolls with letter content on mobile) */}
-          <HollyCornerSprig className="pointer-events-none absolute top-1.5 left-2 sm:top-2 sm:left-3 w-[72px] h-[50px] sm:w-24 sm:h-16 opacity-95" />
+        <div className="relative z-10 px-4 pt-5 pb-6 sm:px-9 sm:pt-8 sm:pb-7 overflow-y-auto overscroll-contain cosmic-scroll">
+          {/* Botanical Holly & Pine Sprig in Top-Left Corner (scrolls naturally with letter on mobile) */}
+          <HollyCornerSprig className="pointer-events-none absolute top-1.5 left-2 sm:top-2 sm:left-3 w-[56px] h-[38px] sm:w-24 sm:h-16 opacity-90 sm:opacity-95" />
 
           {/* Header: Official 5SS Crest Title + Special Gold Star Stamp */}
-          <div className="flex items-start justify-between gap-2 sm:gap-3 pr-8 sm:pr-7 animate-stagger-1">
-            <div className="pt-2.5 pl-4 sm:pt-3.5 sm:pl-6 min-w-0">
-              <div className="text-[9.5px] sm:text-[10.5px] font-bold uppercase tracking-[0.2em] sm:tracking-[0.24em] text-red-800/80">
+          <div className="flex items-start justify-between gap-2 sm:gap-3 pr-9 sm:pr-7 animate-stagger-1">
+            <div className="pt-4 pl-5 sm:pt-3.5 sm:pl-6 min-w-0">
+              <div className="text-[9px] sm:text-[10.5px] font-bold uppercase tracking-[0.16em] sm:tracking-[0.24em] text-red-800/80">
                 CLB Sinh Viên 5 Tốt UET • 5SS
               </div>
-              <h1 className="display-editorial text-[25px] sm:text-[36px] font-bold text-[#3b1c12] leading-[1.06] mt-1">
+              <h1 className="display-editorial text-[24px] sm:text-[36px] font-bold text-[#3b1c12] leading-[1.08] mt-1">
                 Thư Chúc Mừng
                 <span className="block italic font-semibold text-red-800">Giáng Sinh 2026</span>
               </h1>
             </div>
 
-            <div className="scale-[0.86] sm:scale-100 origin-top-right shrink-0">
+            <div className="scale-[0.78] sm:scale-100 origin-top-right shrink-0 mt-0.5 sm:mt-0">
               <ChristmasPostageStamp type="star" hex="#F59E0B" label="5SS • 2026" />
             </div>
           </div>
 
           {/* Delicate Ornamental Gold Divider */}
-          <div className="my-3 sm:my-4 flex items-center gap-3 animate-stagger-1" aria-hidden="true">
+          <div className="my-2.5 sm:my-4 flex items-center gap-3 animate-stagger-1" aria-hidden="true">
             <div className="h-px flex-1 bg-gradient-to-r from-transparent via-amber-800/25 to-amber-800/25" />
             <Sparkles className="w-3.5 h-3.5 text-amber-700/60" />
             <div className="h-px flex-1 bg-gradient-to-l from-transparent via-amber-800/25 to-amber-800/25" />
@@ -215,15 +215,16 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
 
           {/* Warm Salutation & Heartfelt Club Holiday Letter on Ruled Parchment */}
           <div className="animate-stagger-2">
-            <p className="display-editorial italic text-[18px] sm:text-[22px] font-semibold text-red-900/90 mb-1.5 sm:mb-2">
+            <p className="display-editorial italic text-[17px] sm:text-[22px] font-semibold text-red-900/90 mb-1.5 sm:mb-2">
               {salutation}
             </p>
 
-            <div className="px-0.5 sm:px-1 py-0.5 xmas-ruled-lines space-y-1.5 sm:space-y-2">
-              <p className="text-[13.5px] sm:text-[15px] text-[#2b1a12] leading-[27px] sm:leading-[31px]">
+            {/* Keep paragraph spacing & line-height strictly aligned to 27px (mobile) / 31px (desktop) ruled grid */}
+            <div className="px-0.5 sm:px-1 xmas-ruled-lines">
+              <p className="text-[13.5px] sm:text-[15px] text-[#2b1a12] !leading-[27px] sm:!leading-[31px]">
                 {CLUB_COMMON_MESSAGE}
               </p>
-              <p className="display-editorial italic text-[13px] sm:text-[14px] text-[#43291b] leading-[27px] sm:leading-[31px]">
+              <p className="display-editorial italic text-[13px] sm:text-[14px] tracking-normal text-[#43291b] mt-[27px] sm:mt-[31px] !leading-[27px] sm:!leading-[31px]">
                 Chúc bạn một đêm Noel thật nhiều niềm vui, kỳ thi cuối kỳ rực rỡ điểm cao và đừng quên
                 treo một quả châu điều ước lên Cây thông 5SS nhé!
               </p>
@@ -231,9 +232,9 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
           </div>
 
           {/* Signature Row with Official 5SS Cosmic Logo Badge */}
-          <div className="mt-3.5 mb-5 sm:mt-4 sm:mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 sm:gap-4 animate-stagger-3">
+          <div className="mt-4 mb-5 sm:mt-5 sm:mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 sm:gap-4 animate-stagger-3">
             <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-              <div className="relative w-[54px] h-[54px] sm:w-[76px] sm:h-[76px] shrink-0 rounded-xl sm:rounded-2xl p-[2px] bg-gradient-to-br from-amber-300 via-amber-500 to-amber-800 shadow-[0_8px_20px_rgba(69,26,12,0.3)]">
+              <div className="relative w-[50px] h-[50px] sm:w-[76px] sm:h-[76px] shrink-0 rounded-xl sm:rounded-2xl p-[2px] bg-gradient-to-br from-amber-300 via-amber-500 to-amber-800 shadow-[0_8px_20px_rgba(69,26,12,0.3)]">
                 <img
                   src="/images/5ss-logo.jpg"
                   alt="Logo CLB Sinh viên 5 Tốt UET"
@@ -242,7 +243,7 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
               </div>
               <div className="text-[9.5px] sm:text-[10.5px] leading-snug text-amber-950/65 uppercase tracking-[0.11em] sm:tracking-[0.14em] font-semibold min-w-0">
                 CLB Sinh viên 5 tốt
-                <span className="block text-red-900/75 mt-0.5 normal-case tracking-normal italic font-medium text-[10.5px] sm:text-[11.5px] leading-snug break-words">
+                <span className="block text-red-900/75 mt-0.5 normal-case tracking-normal italic font-medium text-[11px] sm:text-[11.5px] leading-snug break-words">
                   Hợp tác - Dẫn dắt - Tài năng - Toả sáng
                 </span>
               </div>
@@ -252,20 +253,20 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
               <div className="display-editorial italic text-[13px] sm:text-[14px] text-amber-950/60">
                 Thương mến,
               </div>
-              <div className="display-editorial italic text-[17px] sm:text-[22px] font-bold text-red-900 leading-tight">
+              <div className="display-editorial italic text-[18px] sm:text-[22px] font-bold text-red-900 leading-tight">
                 Đại gia đình 5SS UET
               </div>
             </div>
           </div>
 
           {/* Festive Crimson-Gold CTA Button with Mini Santa Hat */}
-          <div className="pt-1 flex justify-center animate-stagger-4">
+          <div className="pt-1 pb-1 flex justify-center animate-stagger-4">
             <button
               type="button"
               onClick={handleTriggerClose}
-              className="santa-hat-trigger btn-xmas-crimson relative w-full sm:w-auto sm:min-w-[300px] min-h-[48px] px-5 sm:px-7 rounded-full font-semibold text-[13px] sm:text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer overflow-visible whitespace-nowrap group"
+              className="santa-hat-trigger btn-xmas-crimson relative w-full sm:w-auto sm:min-w-[300px] min-h-[46px] sm:min-h-[48px] px-4 sm:px-7 rounded-full font-semibold text-[13px] sm:text-[14px] inline-flex items-center justify-center gap-2 cursor-pointer overflow-visible whitespace-nowrap group"
             >
-              <SantaHatBadge className="absolute -top-[18px] -left-[10px] w-[42px] h-[34px] z-20" />
+              <SantaHatBadge className="absolute -top-[16px] -left-[4px] sm:-top-[18px] sm:-left-[10px] w-[38px] h-[30px] sm:w-[42px] sm:h-[34px] z-20" />
               <Sparkles className="w-4 h-4 text-amber-200 shrink-0" />
               <span>
                 {isFirstVisit
