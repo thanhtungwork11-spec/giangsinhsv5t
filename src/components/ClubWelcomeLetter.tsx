@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowRight, Sparkles, X } from 'lucide-react';
 import { CLUB_COMMON_MESSAGE } from '../data/clubData';
 import { soundEngine } from '../lib/soundEngine';
@@ -25,8 +25,110 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
   onEnterTree,
 }) => {
   const [isClosing, setIsClosing] = useState(false);
+  const [ruledLinePositions, setRuledLinePositions] = useState<number[]>([]);
   const cardRef = useRef<HTMLDivElement | null>(null);
   const sheenRef = useRef<HTMLDivElement | null>(null);
+  const letterBodyRef = useRef<HTMLDivElement | null>(null);
+
+  /**
+   * Auto-align ruled stationery lines to the exact rendered text line boxes
+   * across iOS, Android, desktop, mixed fonts, and dynamic zoom/text-scaling.
+   */
+  const syncRuledLines = useCallback(() => {
+    const container = letterBodyRef.current;
+    if (!container || typeof document === 'undefined') return;
+
+    const containerRect = container.getBoundingClientRect();
+    if (containerRect.height === 0) return;
+
+    // Compensate for any active CSS transform scale (e.g. entrance animation / 3D tilt)
+    const scaleY =
+      container.offsetHeight > 0 ? containerRect.height / container.offsetHeight : 1;
+
+    const rawBottoms: number[] = [];
+    const paragraphs = container.querySelectorAll('p');
+
+    paragraphs.forEach((p) => {
+      const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+      let node = walker.nextNode();
+      while (node) {
+        const text = node.textContent;
+        if (text && text.trim().length > 0) {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const rects = range.getClientRects();
+          for (let i = 0; i < rects.length; i += 1) {
+            const rect = rects[i];
+            if (rect.width >= 1 && rect.height >= 1) {
+              const relativeBottom = (rect.bottom - containerRect.top) / scaleY;
+              rawBottoms.push(relativeBottom);
+            }
+          }
+        }
+        node = walker.nextNode();
+      }
+    });
+
+    if (rawBottoms.length === 0) {
+      setRuledLinePositions([]);
+      return;
+    }
+
+    rawBottoms.sort((a, b) => a - b);
+
+    // Merge rects belonging to the same visual line (within 8px) and add subtle 2px breathing room below baseline
+    const merged: number[] = [];
+    for (const y of rawBottoms) {
+      if (merged.length === 0 || y - merged[merged.length - 1] > 8) {
+        merged.push(y);
+      } else {
+        merged[merged.length - 1] = Math.max(merged[merged.length - 1], y);
+      }
+    }
+
+    const aligned = merged.map((y) => Math.round((y + 2) * 2) / 2);
+    setRuledLinePositions((prev) => {
+      if (
+        prev.length === aligned.length &&
+        prev.every((val, idx) => Math.abs(val - aligned[idx]) < 0.5)
+      ) {
+        return prev;
+      }
+      return aligned;
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    syncRuledLines();
+
+    const container = letterBodyRef.current;
+    let resizeObserver: ResizeObserver | null = null;
+    if (container && typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver(() => {
+        syncRuledLines();
+      });
+      resizeObserver.observe(container);
+    }
+
+    // Re-align once custom webfonts (e.g. Cormorant Garamond) finish loading
+    let cancelled = false;
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (!cancelled) syncRuledLines();
+      });
+    }
+
+    // Re-align after entrance animation settles & on viewport orientation/resize
+    const settleTimer = window.setTimeout(syncRuledLines, 520);
+    window.addEventListener('resize', syncRuledLines);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(settleTimer);
+      window.removeEventListener('resize', syncRuledLines);
+      resizeObserver?.disconnect();
+    };
+  }, [syncRuledLines, recipientName]);
 
   // Subtle physical spring tilt & warm paper light sheen on desktop pointers
   useEffect(() => {
@@ -146,6 +248,7 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
         ref={cardRef}
         className="relative w-full max-w-[540px] rounded-[20px] sm:rounded-[26px] xmas-club-letter-paper overflow-hidden animate-club-letter-in max-h-[90dvh] sm:max-h-[92vh] flex flex-col"
         style={{
+          WebkitTextSizeAdjust: '100%',
           transform: isClosing ? 'translateX(44px) scale(0.95) rotate(1.2deg)' : undefined,
           filter: isClosing ? 'blur(7px)' : undefined,
           opacity: isClosing ? 0 : undefined,
@@ -213,18 +316,28 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
             <div className="h-px flex-1 bg-gradient-to-l from-transparent via-amber-800/25 to-amber-800/25" />
           </div>
 
-          {/* Warm Salutation & Heartfelt Club Holiday Letter on Ruled Parchment */}
+          {/* Warm Salutation & Heartfelt Club Holiday Letter with Auto-Aligned Ruled Lines */}
           <div className="animate-stagger-2">
             <p className="display-editorial italic text-[17px] sm:text-[22px] font-semibold text-red-900/90 mb-1.5 sm:mb-2">
               {salutation}
             </p>
 
-            {/* Keep paragraph spacing & line-height strictly aligned to 27px (mobile) / 31px (desktop) ruled grid */}
-            <div className="px-0.5 sm:px-1 xmas-ruled-lines">
-              <p className="text-[13.5px] sm:text-[15px] text-[#2b1a12] !leading-[27px] sm:!leading-[31px]">
+            <div ref={letterBodyRef} className="relative px-0.5 sm:px-1 py-0.5 space-y-3 sm:space-y-3.5">
+              {/* Auto-measured golden ruled lines synced to every rendered line of text */}
+              <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+                {ruledLinePositions.map((top, idx) => (
+                  <span
+                    key={`${idx}-${top}`}
+                    className="block absolute left-0 right-0 h-px bg-[#a17234]/[0.18]"
+                    style={{ top: `${top}px` }}
+                  />
+                ))}
+              </div>
+
+              <p className="relative text-[13.5px] sm:text-[15px] text-[#2b1a12] !leading-[27px] sm:!leading-[31px]">
                 {CLUB_COMMON_MESSAGE}
               </p>
-              <p className="display-editorial italic text-[13px] sm:text-[14px] tracking-normal text-[#43291b] mt-[27px] sm:mt-[31px] !leading-[27px] sm:!leading-[31px]">
+              <p className="relative display-editorial italic text-[13px] sm:text-[14px] tracking-normal text-[#43291b] !leading-[27px] sm:!leading-[31px]">
                 Chúc bạn một đêm Noel thật nhiều niềm vui, kỳ thi cuối kỳ rực rỡ điểm cao và đừng quên
                 treo một quả châu điều ước lên Cây thông 5SS nhé!
               </p>
