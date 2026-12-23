@@ -174,9 +174,6 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
           aria-hidden="true"
         />
 
-        {/* Botanical Holly & Pine Sprig in Top-Left Corner */}
-        <HollyCornerSprig className="absolute top-3 left-2 sm:top-3.5 sm:left-3 w-[72px] h-[50px] sm:w-24 sm:h-16 opacity-95" />
-
         {/* Subtle Close Button (40px tap target on mobile) */}
         <button
           type="button"
@@ -189,6 +186,9 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
 
         {/* Scrollable Inner Letter Content */}
         <div className="relative z-10 px-4 pt-5 pb-5 sm:px-9 sm:pt-8 sm:pb-7 overflow-y-auto cosmic-scroll">
+          {/* Botanical Holly & Pine Sprig in Top-Left Corner (scrolls with letter content on mobile) */}
+          <HollyCornerSprig className="pointer-events-none absolute top-1.5 left-2 sm:top-2 sm:left-3 w-[72px] h-[50px] sm:w-24 sm:h-16 opacity-95" />
+
           {/* Header: Official 5SS Crest Title + Special Gold Star Stamp */}
           <div className="flex items-start justify-between gap-2 sm:gap-3 pr-8 sm:pr-7 animate-stagger-1">
             <div className="pt-2.5 pl-4 sm:pt-3.5 sm:pl-6 min-w-0">
@@ -231,8 +231,8 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
           </div>
 
           {/* Signature Row with Official 5SS Cosmic Logo Badge */}
-          <div className="mt-3.5 mb-5 sm:mt-4 sm:mb-6 flex items-end justify-between gap-2.5 sm:gap-4 animate-stagger-3">
-            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="mt-3.5 mb-5 sm:mt-4 sm:mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 sm:gap-4 animate-stagger-3">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
               <div className="relative w-[54px] h-[54px] sm:w-[76px] sm:h-[76px] shrink-0 rounded-xl sm:rounded-2xl p-[2px] bg-gradient-to-br from-amber-300 via-amber-500 to-amber-800 shadow-[0_8px_20px_rgba(69,26,12,0.3)]">
                 <img
                   src="/images/5ss-logo.jpg"
@@ -242,13 +242,13 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
               </div>
               <div className="text-[9.5px] sm:text-[10.5px] leading-snug text-amber-950/65 uppercase tracking-[0.11em] sm:tracking-[0.14em] font-semibold min-w-0">
                 Xuân Thủy • Hòa Lạc
-                <span className="block text-red-900/75 mt-0.5 normal-case tracking-normal italic font-medium text-[10.5px] sm:text-[11.5px] truncate">
+                <span className="block text-red-900/75 mt-0.5 normal-case tracking-normal italic font-medium text-[10.5px] sm:text-[11.5px] leading-snug break-words">
                   CLB Sinh viên 5 tốt/ Hợp tác - Dẫn dắt - Tài năng - Toả sáng
                 </span>
               </div>
             </div>
 
-            <div className="text-right shrink-0">
+            <div className="text-right shrink-0 self-end sm:self-auto">
               <div className="display-editorial italic text-[13px] sm:text-[14px] text-amber-950/60">
                 Thương mến,
               </div>
