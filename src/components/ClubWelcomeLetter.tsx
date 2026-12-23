@@ -223,9 +223,9 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
               <p className="text-[13.5px] sm:text-[15px] text-[#2b1a12] leading-[27px] sm:leading-[31px]">
                 {CLUB_COMMON_MESSAGE}
               </p>
-              <p className="text-[13px] sm:text-[14.5px] text-[#43291b] leading-[27px] sm:leading-[31px] italic">
-                Chúc bạn một đêm Noel thật nhiều niềm vui bên người thương, kỳ thi cuối kỳ rực rỡ
-                điểm cao và đừng quên treo một quả châu điều ước lên Cây thông 5SS đêm nay nhé!
+              <p className="display-editorial italic text-[13px] sm:text-[14px] text-[#43291b] leading-[27px] sm:leading-[31px]">
+                Chúc bạn một đêm Noel thật nhiều niềm vui, kỳ thi cuối kỳ rực rỡ điểm cao và đừng quên
+                treo một quả châu điều ước lên Cây thông 5SS nhé!
               </p>
             </div>
           </div>
