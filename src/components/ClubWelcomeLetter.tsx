@@ -241,9 +241,9 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
                 />
               </div>
               <div className="text-[9.5px] sm:text-[10.5px] leading-snug text-amber-950/65 uppercase tracking-[0.11em] sm:tracking-[0.14em] font-semibold min-w-0">
-                CLB Sinh viên 5 tốt/ Hợp tác - Dẫn dắt - Tài năng - Toả sáng
+                Xuân Thủy • Hòa Lạc
                 <span className="block text-red-900/75 mt-0.5 normal-case tracking-normal italic font-medium text-[10.5px] sm:text-[11.5px] truncate">
-                  Find your light, become the star
+                  CLB Sinh viên 5 tốt/ Hợp tác - Dẫn dắt - Tài năng - Toả sáng
                 </span>
               </div>
             </div>
