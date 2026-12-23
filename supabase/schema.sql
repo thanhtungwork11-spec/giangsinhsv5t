@@ -1,6 +1,7 @@
 -- ============================================================================
 -- SUPABASE SQL SCHEMA: CÂY THÔNG ĐIỀU ƯỚC 3D - CLB SINH VIÊN 5 TỐT UET (5SS)
 -- Chạy toàn bộ script này trong Supabase Dashboard -> SQL Editor -> Run
+-- (Chạy lại nhiều lần vẫn an toàn)
 -- ============================================================================
 
 create extension if not exists "pgcrypto";
@@ -18,24 +19,50 @@ create table if not exists public.wishes (
   created_at timestamptz not null default now()
 );
 
--- Bật Row Level Security (RLS) cho phép mọi thành viên CLB đọc & treo điều ước
+-- Cho phép web (khóa publishable/anon) đọc & treo điều ước qua Data API
+grant usage on schema public to anon, authenticated;
+grant select, insert on public.wishes to anon, authenticated;
+grant usage, select on sequence public.wishes_slot_index_seq to anon, authenticated;
+
+-- Bật Row Level Security (RLS): ai cũng đọc & treo được, KHÔNG ai sửa/xóa được qua web
 alter table public.wishes enable row level security;
 
 drop policy if exists "Allow public read wishes" on public.wishes;
 create policy "Allow public read wishes"
   on public.wishes for select
+  to anon, authenticated
   using (true);
 
 drop policy if exists "Allow public insert wishes" on public.wishes;
 create policy "Allow public insert wishes"
   on public.wishes for insert
+  to anon, authenticated
   with check (true);
 
--- Hàm RPC thả tim an toàn (chống ghi đè các trường khác)
+-- Chống gian lận: điều ước mới luôn bắt đầu với 0 tim, thời gian do server đặt
+create or replace function public.wishes_sanitize_insert()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.hearts := 0;
+  new.created_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists wishes_sanitize_insert on public.wishes;
+create trigger wishes_sanitize_insert
+  before insert on public.wishes
+  for each row execute function public.wishes_sanitize_insert();
+
+-- Hàm RPC thả tim an toàn (chỉ tăng đúng 1 tim, không sửa được trường nào khác)
 create or replace function public.increment_wish_hearts(wish_id uuid)
 returns integer
 language plpgsql
 security definer
+set search_path = ''
 as $$
 declare
   new_count integer;
@@ -49,7 +76,17 @@ begin
 end;
 $$;
 
+revoke execute on function public.increment_wish_hearts(uuid) from public;
 grant execute on function public.increment_wish_hearts(uuid) to anon, authenticated;
 
 -- Bật Realtime cho bảng wishes để ai vừa treo điều ước là cả CLB thấy ngay lập tức
-alter publication supabase_realtime add table public.wishes;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'wishes'
+  ) then
+    alter publication supabase_realtime add table public.wishes;
+  end if;
+end;
+$$;

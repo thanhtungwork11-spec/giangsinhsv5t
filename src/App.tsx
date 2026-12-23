@@ -7,7 +7,7 @@ import { CursorStardust } from './components/CursorStardust';
 import { SealedEnvelope3D } from './components/SealedEnvelope3D';
 import { ThreeChristmasScene } from './components/ThreeChristmasScene';
 import { TreeHud } from './components/TreeHud';
-import { INITIAL_DEMO_WISHES, parseDepartmentParam } from './data/clubData';
+import { parseDepartmentParam } from './data/clubData';
 import { fireWishLaunchFireworks } from './lib/confettiEffects';
 import { soundEngine } from './lib/soundEngine';
 import {
@@ -15,6 +15,7 @@ import {
   createWish,
   fetchWishes,
   heartWish,
+  isSupabaseConfigured,
   subscribeToWishes,
 } from './lib/supabase';
 import { DepartmentId, MemberProfile, WishItem } from './types';
@@ -41,7 +42,7 @@ export const App: React.FC = () => {
   const [hasEnteredOnce, setHasEnteredOnce] = useState(false);
   const [isBlizzardActive, setIsBlizzardActive] = useState(false);
 
-  const [wishes, setWishes] = useState<WishItem[]>(INITIAL_DEMO_WISHES);
+  const [wishes, setWishes] = useState<WishItem[]>([]);
   const [selectedWishId, setSelectedWishId] = useState<string | null>(null);
   const [flyingWishId, setFlyingWishId] = useState<string | null>(null);
 
@@ -60,11 +61,32 @@ export const App: React.FC = () => {
   // Load initial wishes & subscribe to Realtime updates
   useEffect(() => {
     let active = true;
-    fetchWishes().then((list) => {
-      if (active && list.length > 0) {
-        setWishes(list);
-      }
-    });
+
+    const syncFromServer = () => {
+      fetchWishes()
+        .then((list) => {
+          if (!active) return;
+          setWishes((prev) => {
+            // Giữ trạng thái isNew của các điều ước vừa thêm, cập nhật số tim mới nhất
+            const prevMap = new Map(prev.map((w) => [w.id, w]));
+            const merged = list.map((w) => ({ ...w, isNew: prevMap.get(w.id)?.isNew }));
+            const serverIds = new Set(list.map((w) => w.id));
+            const pendingLocal = prev.filter((w) => !serverIds.has(w.id) && w.isNew);
+            return [...merged, ...pendingLocal];
+          });
+        })
+        .catch(() => {
+          /* lỗi mạng tạm thời — sẽ thử lại ở lần đồng bộ sau */
+        });
+    };
+
+    syncFromServer();
+    // Đồng bộ định kỳ phòng khi kết nối Realtime bị rớt (Wi-Fi trường, 4G yếu...)
+    const pollId = isSupabaseConfigured ? window.setInterval(syncFromServer, 15000) : undefined;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncFromServer();
+    };
+    document.addEventListener('visibilitychange', onVisible);
 
     const unsubscribe = subscribeToWishes(
       (inserted) => {
@@ -82,6 +104,8 @@ export const App: React.FC = () => {
 
     return () => {
       active = false;
+      if (pollId) window.clearInterval(pollId);
+      document.removeEventListener('visibilitychange', onVisible);
       unsubscribe();
     };
   }, []);
@@ -144,8 +168,14 @@ export const App: React.FC = () => {
       window.setTimeout(() => {
         fireWishLaunchFireworks();
         setSelectedWishId(created.id);
-        showToast('Lá thư điều ước của bạn đã được treo lên Cây thông 5SS!');
+        showToast(
+          isSupabaseConfigured
+            ? 'Lá thư điều ước của bạn đã được treo lên Cây thông 5SS!'
+            : 'Đã treo (chế độ thử: chỉ lưu trên máy này)'
+        );
       }, 900);
+    } catch {
+      showToast('Chưa gửi được điều ước, kiểm tra mạng rồi thử lại nhé!');
     } finally {
       setIsSubmittingWish(false);
     }

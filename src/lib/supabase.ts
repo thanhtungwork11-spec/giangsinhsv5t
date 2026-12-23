@@ -1,9 +1,11 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { INITIAL_DEMO_WISHES } from '../data/clubData';
 import { ColorThemeId, DepartmentId, OrnamentType, WishItem } from '../types';
+import { PUBLIC_SUPABASE_ANON_KEY, PUBLIC_SUPABASE_URL } from './supabaseConfig';
 
-const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() || '';
-const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || '';
+const supabaseUrl =
+  (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() || PUBLIC_SUPABASE_URL.trim();
+const supabaseAnonKey =
+  (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() || PUBLIC_SUPABASE_ANON_KEY.trim();
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
@@ -18,23 +20,31 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
     })
   : null;
 
+if (!isSupabaseConfigured && typeof console !== 'undefined') {
+  console.warn(
+    '[5SS Noel] Chưa cấu hình Supabase — điều ước chỉ lưu trên máy này. Điền VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY để cả CLB thấy điều ước của nhau.'
+  );
+}
+
 const LOCAL_STORAGE_KEY = '5ss_cosmic_noel_wishes_v1';
 const BROADCAST_CHANNEL_NAME = '5ss_cosmic_noel_sync';
+
+const isDemoWish = (w: WishItem) => typeof w?.id === 'string' && w.id.startsWith('demo-');
 
 function loadLocalWishes(): WishItem[] {
   try {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(INITIAL_DEMO_WISHES));
-      return [...INITIAL_DEMO_WISHES];
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as WishItem[];
-    if (!Array.isArray(parsed) || parsed.length === 0) {
-      return [...INITIAL_DEMO_WISHES];
+    if (!Array.isArray(parsed)) return [];
+    // Dọn sạch 12 điều ước mẫu cũ còn sót trên máy người dùng từ các phiên bản trước
+    const cleaned = parsed.filter((w) => !isDemoWish(w));
+    if (cleaned.length !== parsed.length) {
+      saveLocalWishes(cleaned);
     }
-    return parsed;
+    return cleaned;
   } catch {
-    return [...INITIAL_DEMO_WISHES];
+    return [];
   }
 }
 
@@ -52,14 +62,13 @@ export async function fetchWishes(): Promise<WishItem[]> {
       .from('wishes')
       .select('*')
       .order('slot_index', { ascending: true })
-      .limit(200);
+      .limit(500);
 
-    if (!error && data) {
-      if (data.length === 0) {
-        return [...INITIAL_DEMO_WISHES];
-      }
-      return data as WishItem[];
+    if (error) {
+      console.error('[5SS Noel] Không tải được điều ước từ server:', error.message);
+      throw error;
     }
+    return (data as WishItem[]) || [];
   }
   return loadLocalWishes();
 }
@@ -90,9 +99,12 @@ export async function createWish(payload: CreateWishPayload, nextSlotHint: numbe
       .select('*')
       .single();
 
-    if (!error && data) {
-      return { ...(data as WishItem), isNew: true };
+    // Không âm thầm lưu vào máy riêng nữa — báo lỗi để người dùng biết điều ước chưa được treo cho cả CLB
+    if (error || !data) {
+      console.error('[5SS Noel] Treo điều ước thất bại:', error?.message);
+      throw new Error(error?.message || 'Không gửi được điều ước lên máy chủ.');
     }
+    return { ...(data as WishItem), isNew: true };
   }
 
   const current = loadLocalWishes();
@@ -101,12 +113,11 @@ export async function createWish(payload: CreateWishPayload, nextSlotHint: numbe
     id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     ...cleanPayload,
     slot_index: Math.max(maxSlot + 1, nextSlotHint),
-    hearts: 1,
+    hearts: 0,
     created_at: new Date().toISOString(),
     isNew: true,
   };
-  const updated = [...current, created];
-  saveLocalWishes(updated);
+  saveLocalWishes([...current, created]);
 
   if (typeof BroadcastChannel !== 'undefined') {
     const bc = new BroadcastChannel(BROADCAST_CHANNEL_NAME);
@@ -118,11 +129,12 @@ export async function createWish(payload: CreateWishPayload, nextSlotHint: numbe
 }
 
 export async function heartWish(wishId: string): Promise<number | null> {
-  if (supabase && !wishId.startsWith('demo-') && !wishId.startsWith('local-')) {
+  if (supabase && !wishId.startsWith('local-')) {
     const { data, error } = await supabase.rpc('increment_wish_hearts', { wish_id: wishId });
     if (!error && typeof data === 'number') {
       return data;
     }
+    return null;
   }
 
   const current = loadLocalWishes();
@@ -153,24 +165,16 @@ export function subscribeToWishes(
   if (supabase) {
     const channel = supabase
       .channel('public:wishes')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'wishes' },
-        (payload) => {
-          if (payload.new) {
-            onInsert({ ...(payload.new as WishItem), isNew: true });
-          }
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'wishes' }, (payload) => {
+        if (payload.new) {
+          onInsert({ ...(payload.new as WishItem), isNew: true });
         }
-      )
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'wishes' },
-        (payload) => {
-          if (payload.new && (payload.new as WishItem).id) {
-            onUpdate(payload.new as WishItem);
-          }
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'wishes' }, (payload) => {
+        if (payload.new && (payload.new as WishItem).id) {
+          onUpdate(payload.new as WishItem);
         }
-      )
+      })
       .subscribe();
 
     cleanups.push(() => {
