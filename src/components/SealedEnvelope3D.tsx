@@ -262,8 +262,8 @@ export const SealedEnvelope3D: React.FC<SealedEnvelope3DProps> = ({ onOpened }) 
           <span>VNU – UET • CLB Sinh Viên 5 Tốt</span>
         </div>
         <h1 className="display-editorial mt-2.5 text-[28px] sm:text-[38px] text-white drop-shadow-[0_4px_22px_rgba(2,10,32,0.9)]">
-          <span className="italic font-normal text-sky-50/95">Thiệp Giáng Sinh </span>
-          <span className="font-bold frost-foil-text">Niêm Phong</span>
+          <span className="italic font-normal text-sky-50/95">Thiệp </span>
+          <span className="font-bold frost-foil-text">Giáng Sinh!!</span>
         </h1>
       </div>
 
