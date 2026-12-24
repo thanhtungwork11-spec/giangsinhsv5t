@@ -383,7 +383,7 @@ export const ClubWelcomeLetter: React.FC<ClubWelcomeLetterProps> = ({
               <Sparkles className="w-4 h-4 text-amber-200 shrink-0" />
               <span>
                 {isFirstVisit
-                  ? 'Mở Quà & Ngắm Cây Thông 3D'
+                  ? 'Mở Quà'
                   : 'Quay Lại Cây Thông Điều Ước'}
               </span>
               <ArrowRight className="w-4 h-4 text-amber-200 transition-transform duration-150 group-hover:translate-x-0.5" />
